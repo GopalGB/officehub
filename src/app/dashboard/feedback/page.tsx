@@ -1,4 +1,5 @@
 import { auth } from "../../../../auth";
+import { HelpTip } from "@/components/ui/help-tip";
 import { db } from "@/lib/db";
 import { isManagerOrAbove } from "@/lib/rbac";
 import { submitFeedback, respondFeedback } from "@/app/dashboard/actions";
@@ -31,12 +32,8 @@ export default async function FeedbackPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="eyebrow">Resources / Feedback</p>
-        <h1 className="page-title">Feedback on the project tracker</h1>
-        <p className="page-subtitle">
-          Tell us what to improve, what is broken or what works well.{" "}
-          {manager ? "You can see everyone's feedback and reply." : "Managers read every message and reply here."}
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Feedback on the project tracker<HelpTip label="About this page">Tell us what to improve, what is broken or what works well.{" "}
+          {manager ? "You can see everyone's feedback and reply." : "Managers read every message and reply here."}</HelpTip></h1>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[360px_1fr]">
         <section className="surface">

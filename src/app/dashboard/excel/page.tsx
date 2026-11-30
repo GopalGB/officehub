@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
 import { isManagerOrAbove } from "@/lib/rbac";
@@ -24,12 +25,8 @@ export default async function ExcelLinksPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="eyebrow">Resources / Linked Excel</p>
-        <h1 className="page-title">Linked Excel workbooks</h1>
-        <p className="page-subtitle">
-          Link a SharePoint or OneDrive workbook once. OfficeHub reads it on a schedule, explains each sheet,
-          and keeps projects, leaves and tables here in step with the Excel file.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Linked Excel workbooks<HelpTip label="About this page">Link a SharePoint or OneDrive workbook once. OfficeHub reads it on a schedule, explains each sheet,
+          and keeps projects, leaves and tables here in step with the Excel file.</HelpTip></h1>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
         <section className="space-y-3">
@@ -57,17 +54,19 @@ export default async function ExcelLinksPage() {
         </section>
         {manager && (
           <aside className="surface">
-            <h2 className="section-title">Link a workbook</h2>
-            <div className="mt-2 space-y-2 text-xs text-muted-foreground">
-              <p>
+            <h2 className="section-title flex items-center gap-2">
+              Link a workbook
+              <HelpTip label="How to link a workbook">
+                <span className="block">
                 <strong className="text-brand-navy">Recommended (works with normal company access):</strong> on the OfficeHub
                 server, open the SharePoint folder in the browser and choose <em>Add shortcut to My files</em> (or <em>Sync</em>).
                 OneDrive keeps the file on the server up to date. In File Explorer, right-click the workbook →{" "}
                 <em>Always keep on this device</em>, then Shift+right-click → <em>Copy as path</em> and paste it below.
-              </p>
-              <p>Or paste a SharePoint link set to “Anyone with the link can view”, or leave it empty and upload copies yourself.</p>
-              <p>Nothing is imported until you confirm each sheet.</p>
-            </div>
+                </span>
+                <span className="mt-2 block">Or paste a SharePoint link set to “Anyone with the link can view”, or leave it empty and upload copies.</span>
+                <span className="mt-2 block">Nothing is imported until you confirm each sheet.</span>
+              </HelpTip>
+            </h2>
             <ActionForm action={createExcelLink} label="Link and analyse" className="mt-4 space-y-3">
               <label className="field">
                 Name

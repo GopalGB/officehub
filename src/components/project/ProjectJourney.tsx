@@ -1,4 +1,5 @@
 "use client";
+import { HelpTip } from "@/components/ui/help-tip";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   chronologicalStages,
@@ -169,10 +170,7 @@ export function ProjectJourney({
         <summary>View dated timeline</summary>
         <div className="disclosure-body">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">
-              Dates you enter define the schedule. Undated stages stay
-              unscheduled.
-            </p>
+            <HelpTip>Dates you enter define the schedule. Undated stages stay unscheduled.</HelpTip>
             <div className="flex rounded-lg border bg-secondary p-1 text-xs">
               {["all", "active", "completed"].map((f) => (
                 <button

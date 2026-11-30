@@ -94,11 +94,7 @@ export function TeamProjectSummary({
           </p>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Includes ownership, sub-ownership, and collaboration. Each project
-        counts once per person. Shared projects can count for more than one
-        person; archived projects and Admin accounts are excluded.
-      </p>
+
     </section>
   );
 }

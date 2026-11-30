@@ -1,4 +1,5 @@
 import { auth } from "../../../../../auth";
+import { HelpTip } from "@/components/ui/help-tip";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { isManagerOrAbove } from "@/lib/rbac";
@@ -17,12 +18,8 @@ export default async function ProjectImportPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="eyebrow">Projects / Import</p>
-        <h1 className="page-title">Bring your projects from Excel</h1>
-        <p className="page-subtitle">
-          Upload once, review the details, and keep every project’s changes
-          together.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Bring your projects from Excel<HelpTip label="About this page">Upload once, review the details, and keep every project’s changes
+          together.</HelpTip></h1>
       </header>
       <ProjectImportForm people={people} />
     </div>

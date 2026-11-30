@@ -1,4 +1,5 @@
 import { assignablePeopleWhere } from "@/lib/project-people";
+import { HelpTip } from "@/components/ui/help-tip";
 import { additionalDetailsSchema } from "@/lib/additional-details";
 import { notFound, redirect } from "next/navigation";
 import type { Block } from "@blocknote/core";
@@ -69,10 +70,7 @@ export default async function EditProjectPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Edit project</h1>
-        <p className="text-sm text-slate-500">
-          Adjust details, status, or timeline.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight flex flex-wrap items-center gap-2">Edit project<HelpTip label="About this page">Adjust details, status, or timeline.</HelpTip></h1>
       </header>
       <ProjectForm
         action={action}

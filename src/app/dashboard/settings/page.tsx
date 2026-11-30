@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,8 +14,7 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-slate-500">Manage your account.</p>
+        <h1 className="text-2xl font-semibold tracking-tight flex flex-wrap items-center gap-2">Settings<HelpTip label="About this page">Manage your account.</HelpTip></h1>
       </header>
 
       <Card>

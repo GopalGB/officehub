@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import type { TaskStatus } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { auth } from "../../../../../auth";
@@ -86,14 +87,10 @@ export default async function TaskBoardPage({
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Report board
-          </h1>
-          <p className="text-sm text-slate-500">
-            Drag a report across columns or reorder it within a column.
+          <h1 className="text-2xl font-semibold tracking-tight flex flex-wrap items-center gap-2">
+            Report board<HelpTip label="About this page">Drag a report across columns or reorder it within a column.
             Keyboard: Tab to focus, Space to grab, arrows to move, Space to
-            drop, Esc to cancel.
-          </p>
+            drop, Esc to cancel.</HelpTip></h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-xs">
@@ -141,10 +138,6 @@ export default async function TaskBoardPage({
         viewerId={session.user.id}
         isManagerOrAbove={isManagerOrAbove(session.user.role)}
       />
-      <p className="text-xs text-neutral-400">
-        Drag freely across columns or reorder within. Reports you don&apos;t
-        report or own show a lock icon.
-      </p>
     </div>
   );
 }

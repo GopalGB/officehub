@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { ExternalLink } from "lucide-react";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
@@ -161,12 +162,8 @@ export default async function FiscalCalendar({
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Retail planning / Company 4-5-4</p>
-          <h1 className="page-title">Fiscal calendar</h1>
-          <p className="page-subtitle">
-            FY{year} · {weeks.length} weeks · Monday–Friday. Delivery dates,
-            reports, and enhancements in your fiscal rhythm.
-          </p>
+          <h1 className="page-title flex flex-wrap items-center gap-2">Fiscal calendar<HelpTip label="About this page">FY{year} · {weeks.length} weeks · Monday–Friday. Delivery dates,
+            reports, and enhancements in your fiscal rhythm.</HelpTip></h1>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <Link className="text-link" href={query(year - 1)}>
@@ -257,14 +254,9 @@ export default async function FiscalCalendar({
       </div>
       <section className="surface space-y-5">
         <div>
-          <h2 className="section-title">
-            {FISCAL_MONTH_NAMES[period - 1]} · Period {period} · Quarter{" "}
-            {Math.ceil(period / 3)}
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {formatDate(selected[0].start)} –{" "}
-            {formatDate(selected[selected.length - 1].end)}
-          </p>
+          <h2 className="section-title flex items-center gap-2">{FISCAL_MONTH_NAMES[period - 1]} · Period {period} · Quarter{" "}
+            {Math.ceil(period / 3)}<HelpTip>{formatDate(selected[0].start)} –{" "}
+            {formatDate(selected[selected.length - 1].end)}</HelpTip></h2>
         </div>
         <div className="overflow-x-auto">
           <div className="min-w-[560px]">

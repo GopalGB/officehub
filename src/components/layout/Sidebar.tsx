@@ -55,9 +55,9 @@ export function Sidebar({ role }: { role: Role }) {
         })}
       </nav>
       <div className="mt-auto px-2 pt-4 text-xs text-slate-400">
-        <p className="font-medium text-brand-navy">
-          Catalyst Brands · Workspace
-        </p>
+        <Link href="/dashboard/feedback" className="font-medium text-brand-navy hover:underline">
+          Send feedback
+        </Link>
         <p className="mt-0.5">
           <kbd className="rounded border border-slate-200 bg-white px-1 text-[10px] font-semibold text-slate-500">
             ⌘K

@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/ui/help-tip";
 import { assignablePeopleWhere } from "@/lib/project-people";
 import { requestDetailsSelect } from "@/lib/request-details";
 import { RequestContext } from "@/components/requests/RequestContext";
@@ -421,10 +422,7 @@ export default async function ProjectDetailPage({
           )}
           <section id="stage-comments" className="surface space-y-4 scroll-mt-24">
             <div>
-              <h2 className="section-title">Manager comments by stage</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Feedback from managers on each delivery stage. Everyone on the project can read it.
-              </p>
+              <h2 className="section-title flex items-center gap-2">Manager comments by stage<HelpTip>Feedback from managers on each delivery stage. Everyone on the project can read it.</HelpTip></h2>
             </div>
             {chronological.map((stage) => {
               const notes = project.stageComments.filter((c) => c.stageId === stage.id);
