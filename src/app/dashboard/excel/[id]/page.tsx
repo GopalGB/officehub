@@ -109,7 +109,7 @@ export default async function ExcelLinkPage({
               <div className="absolute right-0 z-20 mt-2 w-72 rounded-xl border bg-card p-3 shadow-lg">
                 <ActionForm action={uploadExcelCopy.bind(null, id)} label="Upload and sync" successMessage="Workbook uploaded and synced." className="space-y-3">
                   <input name="workbook" type="file" accept=".xlsx,.xlsm" required className="text-xs" />
-                  <p className="text-[11px] text-muted-foreground">Up to 15 MB. Applies your sheet settings immediately.</p>
+                  <p className="text-[11px] text-muted-foreground">Up to 4.5 MB. Applies your sheet settings immediately.</p>
                 </ActionForm>
               </div>
             </details>

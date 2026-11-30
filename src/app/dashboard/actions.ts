@@ -2865,7 +2865,9 @@ async function uploadExcelCopyImpl(linkId: string, fd: FormData) {
   const file = fd.get("workbook");
   if (!(file instanceof File) || !file.size) throw new Error("Choose an Excel file to upload.");
   if (!/\.(xlsx|xlsm)$/i.test(file.name)) throw new Error("Upload an .xlsx or .xlsm file.");
-  if (file.size > 15 * 1024 * 1024) throw new Error("The workbook is larger than 15 MB.");
+  // Server actions accept 5 MB requests; larger workbooks use the synced-file source.
+  if (file.size > 4.5 * 1024 * 1024)
+    throw new Error("Uploads are limited to 4.5 MB. For larger workbooks, link the OneDrive-synced file instead.");
   const buffer = Buffer.from(await file.arrayBuffer());
   if (buffer.subarray(0, 2).toString("latin1") !== "PK") throw new Error("That file is not a readable .xlsx workbook.");
   const actor = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { id: true, role: true, name: true, active: true } });

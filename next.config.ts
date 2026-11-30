@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   // vendor-chunks/@swc.js bug in 15.1.6 dev runtime.
   ...(process.env.NODE_ENV === "production" && process.platform !== "win32" ? { output: "standalone" as const } : {}),
   experimental: {
-    serverActions: { bodySizeLimit: "16mb" },
+    serverActions: { bodySizeLimit: "5mb" },
   },
 };
 
