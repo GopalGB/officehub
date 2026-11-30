@@ -16,6 +16,16 @@ if ($LASTEXITCODE -ne 0) { throw "Could not read the official updater. Stop here
 Invoke-Expression ($UpdaterText -join [Environment]::NewLine)
 ```
 
+### Linked Excel without public SharePoint links
+
+Most companies do not allow "Anyone with the link" sharing, and the server cannot sign in to Microsoft 365. Instead, let OneDrive keep a copy on the server:
+
+1. On the server, signed in to Windows as the user that runs OfficeHub, open the SharePoint folder in a browser and choose **Add shortcut to My files** (or **Sync**). The OneDrive app then keeps the files in a folder such as `C:\Users\<you>\OneDrive - <Company>\...`.
+2. In File Explorer, right-click the workbook → **Always keep on this device**.
+3. Shift+right-click the workbook → **Copy as path**, and paste it as the source under **Linked Excel → Link a workbook**.
+
+OfficeHub reads files only inside the user's OneDrive folders. If the library was added with **Sync** (it lands under `C:\Users\<you>\<Company>\...`), add that folder to `.env` as `EXCEL_LOCAL_ROOTS="C:\Users\<you>\<Company>"` and restart. Anyone who edits the workbook in Excel or SharePoint updates OfficeHub at the next sync. Without OneDrive, leave the source empty and use **Upload latest copy** instead.
+
 ### Offline update (no GitHub sign-in on the server)
 
 If the server cannot sign in to GitHub, copy an `officehub-update.bundle` file to the server (for example `D:\Gopal\Tracker_BI\officehub-update.bundle`). A bundle is one file holding the repository history. Stop OfficeHub with **Ctrl+C**, then run:

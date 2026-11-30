@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { readFile, realpath, stat } from "node:fs/promises";
+import path from "node:path";
 import { z } from "zod";
 import type { Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -135,6 +137,80 @@ export async function fetchWorkbook(link: string): Promise<Buffer> {
   throw new Error("Too many redirects while opening the share link.");
 }
 
+/** Where a link's workbook comes from: a SharePoint/OneDrive share link, a
+ * file kept in sync on this server by the OneDrive app, or uploaded copies. */
+export function sourceKind(url: string): "web" | "local" | "upload" {
+  if (!url.trim()) return "upload";
+  return /^https?:\/\//i.test(url) ? "web" : "local";
+}
+
+/** Folders OfficeHub may read synced workbooks from: the server user's
+ * OneDrive folders plus EXCEL_LOCAL_ROOTS (separated by ; or ,). Nothing else
+ * on the server's disk can be read through a link. */
+export function allowedLocalRoots() {
+  return [
+    ...(process.env.EXCEL_LOCAL_ROOTS ?? "").split(/[;,]/),
+    process.env.OneDriveCommercial ?? "",
+    process.env.OneDrive ?? "",
+    process.env.OneDriveConsumer ?? "",
+  ]
+    .map((r) => r.trim())
+    .filter(Boolean);
+}
+
+const same = (a: string) => (process.platform === "win32" ? a.toLowerCase() : a);
+
+export async function resolveLocalWorkbook(input: string) {
+  const cleaned = input.trim().replace(/^"(.*)"$/, "$1");
+  if (!/\.(xlsx|xlsm)$/i.test(cleaned)) throw new Error("Choose an .xlsx or .xlsm file.");
+  const roots = allowedLocalRoots();
+  if (!roots.length)
+    throw new Error(
+      "No synced folders are allowed yet. Sign in to the OneDrive app on the server, or set EXCEL_LOCAL_ROOTS in .env to the synced folder.",
+    );
+  let real: string;
+  try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolved and checked against allowedLocalRoots()
+    real = await realpath(path.resolve(cleaned));
+  } catch {
+    throw new Error("That file was not found on the server. Check that OneDrive has synced it, and copy its full path.");
+  }
+  for (const root of roots) {
+    let realRoot: string;
+    try {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolved and checked against allowedLocalRoots()
+      realRoot = await realpath(path.resolve(root));
+    } catch {
+      continue;
+    }
+    if (same(real).startsWith(same(realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep))) return real;
+  }
+  throw new Error(`Only files inside the synced OneDrive folders can be linked (${roots.join("; ")}).`);
+}
+
+/** Check a source when a link is created. */
+export async function validateSource(url: string) {
+  const kind = sourceKind(url);
+  if (kind === "web") downloadUrl(url);
+  if (kind === "local") await resolveLocalWorkbook(url);
+  return kind;
+}
+
+async function readWorkbookSource(url: string): Promise<Buffer> {
+  const kind = sourceKind(url);
+  if (kind === "upload") throw new Error("This workbook is updated by uploading a copy. Use “Upload latest copy”.");
+  if (kind === "web") return fetchWorkbook(url);
+  const file = await resolveLocalWorkbook(url);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolved and checked against allowedLocalRoots()
+  const info = await stat(file);
+  if (info.size > MAX_DOWNLOAD) throw new Error("The workbook is larger than 15 MB.");
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolved and checked against allowedLocalRoots()
+  const buffer = await readFile(file);
+  if (buffer.subarray(0, 2).toString("latin1") !== "PK")
+    throw new Error("The file is not a readable .xlsx workbook. If OneDrive shows it as online-only, choose “Always keep on this device”.");
+  return buffer;
+}
+
 function findHeaderRow(rows: string[][]) {
   const index = rows
     .slice(0, 15)
@@ -185,7 +261,9 @@ export function analyzeSheet(name: string, rows: string[][]): SheetInfo {
     purpose = "IGNORE";
     reason = "The sheet is empty.";
   }
-  return { name, headers, headerRow, rowCount: body.length, purpose, reason, columns: purpose === "LEAVES" ? leave : {} };
+  // Column guesses are kept for every sheet so a manager can switch any sheet
+  // to Leaves and still get its columns matched automatically.
+  return { name, headers, headerRow, rowCount: body.length, purpose, reason, columns: leave };
 }
 
 function parseDateCell(value: string): string | null {
@@ -264,14 +342,14 @@ async function syncLeaves(
 }
 
 /** Read the workbook, refresh sheet snapshots, and apply mapped purposes. */
-export async function syncExcelLink(linkId: string, actor?: SyncActor) {
+export async function syncExcelLink(linkId: string, actor?: SyncActor, uploaded?: Buffer) {
   const link = await db.excelLink.findUniqueOrThrow({
     where: { id: linkId },
     include: { owner: { select: { id: true, role: true, name: true, active: true } } },
   });
   const runAs = actor ?? link.owner;
   try {
-    const buffer = await fetchWorkbook(link.url);
+    const buffer = uploaded ?? (await readWorkbookSource(link.url));
     const hash = createHash("sha256").update(buffer).digest("hex");
     // Unchanged file and mappings: nothing to apply.
     if (hash === link.lastHash && !actor) {
@@ -338,10 +416,11 @@ export async function syncExcelLink(linkId: string, actor?: SyncActor) {
 export async function syncDueExcelLinks(now = new Date()) {
   const links = await db.excelLink.findMany({
     where: { autoSync: true },
-    select: { id: true, intervalMin: true, lastSyncedAt: true },
+    select: { id: true, url: true, intervalMin: true, lastSyncedAt: true },
   });
   for (const link of links) {
     if (link.lastSyncedAt && now.getTime() - link.lastSyncedAt.getTime() < link.intervalMin * 60_000) continue;
+    if (sourceKind(link.url) === "upload") continue;
     await syncExcelLink(link.id);
   }
 }

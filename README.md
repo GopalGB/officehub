@@ -335,6 +335,7 @@ See `.env.example` for the full list. Critical fields to change:
 |---|---|
 | `AUTH_SECRET` | Session signing key — `openssl rand -base64 32` |
 | `VAULT_KEY` | Encrypts saved server/Aero/JCP passwords — `openssl rand -base64 32`. Back it up; changing it makes saved passwords unreadable |
+| `EXCEL_LOCAL_ROOTS` | Optional folders (separated by `;`) that linked workbooks may be read from on the server, e.g. a OneDrive-synced SharePoint library. The server user's OneDrive folders are always allowed |
 | `EXCEL_LINK_HOSTS` | Optional comma-separated extra hosts allowed for linked workbooks (SharePoint/OneDrive are always allowed) |
 | `NEXTAUTH_URL` | Public URL of the deployment |
 | `DATABASE_URL` | Postgres connection string (compose handles this) |

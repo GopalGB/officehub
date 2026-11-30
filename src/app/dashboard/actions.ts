@@ -75,7 +75,7 @@ import { teamAvailability, pickFree } from "@/lib/pool";
 import { FREE_PERSON } from "@/lib/free-person";
 import { encryptSecret, decryptSecret } from "@/lib/vault";
 import {
-  downloadUrl,
+  validateSource,
   LEAVE_FIELDS,
   mappingsSchema,
   SheetPurposeEnum,
@@ -2839,23 +2839,39 @@ async function createExcelLinkImpl(fd: FormData) {
     autoSync: fd.get("autoSync") === "on",
     viewerIds: formIds(fd, "viewerIds"),
   });
-  downloadUrl(input.url);
+  const kind = await validateSource(input.url);
   const link = await db.excelLink.create({
     data: {
       name: input.name,
       url: input.url,
       ownerId: user.id,
       shareWithAll: input.shareWithAll,
-      autoSync: input.autoSync,
+      autoSync: kind !== "upload" && input.autoSync,
       intervalMin: input.intervalMin,
       viewers: { connect: input.viewerIds.map((id) => ({ id })) },
     },
   });
   // The first read only analyses the workbook. Nothing is imported until the
   // manager confirms what each sheet is for.
-  const result = await syncExcelLink(link.id);
+  // Upload-only workbooks wait for their first copy.
+  const result = kind === "upload" ? { ok: true } : await syncExcelLink(link.id);
   revalidatePath("/dashboard/excel");
   redirect(`/dashboard/excel/${link.id}${result.ok ? "" : "?error=1"}`);
+}
+
+/** Upload the latest .xlsx for a linked workbook (any source) and sync it now. */
+async function uploadExcelCopyImpl(linkId: string, fd: FormData) {
+  const { user, link } = await requireExcelManager(linkId);
+  const file = fd.get("workbook");
+  if (!(file instanceof File) || !file.size) throw new Error("Choose an Excel file to upload.");
+  if (!/\.(xlsx|xlsm)$/i.test(file.name)) throw new Error("Upload an .xlsx or .xlsm file.");
+  if (file.size > 15 * 1024 * 1024) throw new Error("The workbook is larger than 15 MB.");
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (buffer.subarray(0, 2).toString("latin1") !== "PK") throw new Error("That file is not a readable .xlsx workbook.");
+  const actor = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { id: true, role: true, name: true, active: true } });
+  const result = await syncExcelLink(link.id, actor, buffer);
+  revalidatePath("/dashboard", "layout");
+  if (!result.ok) throw new Error(result.error);
 }
 
 async function saveExcelMappingsImpl(linkId: string, fd: FormData) {
@@ -3232,4 +3248,8 @@ export async function deleteExcelLink(...args: Parameters<typeof deleteExcelLink
 
 export async function suggestForDraft(...args: Parameters<typeof suggestForDraftImpl>) {
   return guard(() => suggestForDraftImpl(...args));
+}
+
+export async function uploadExcelCopy(...args: Parameters<typeof uploadExcelCopyImpl>) {
+  return guard(() => uploadExcelCopyImpl(...args));
 }
