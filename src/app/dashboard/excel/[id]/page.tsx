@@ -8,10 +8,12 @@ import {
   saveExcelMappings,
   syncExcelLinkNow,
   deleteExcelLink,
+  uploadExcelCopy,
 } from "@/app/dashboard/actions";
 import { ActionForm } from "@/components/ui/action-form";
 import {
   excelLinkAccessWhere,
+  sourceKind,
   LEAVE_FIELDS,
   mappingsSchema,
   SHEET_PURPOSES,
@@ -82,15 +84,35 @@ export default async function ExcelLinkPage({
           <p className="page-subtitle">
             Linked by {link.owner.name} ·{" "}
             {link.lastSyncedAt ? `last read ${timeAgo(link.lastSyncedAt)} (${formatDateTime(link.lastSyncedAt)})` : "not read yet"} ·{" "}
-            {link.autoSync ? `checks every ${link.intervalMin} min` : "manual sync only"}
+            {sourceKind(link.url) === "upload"
+              ? "updated by uploading copies"
+              : link.autoSync
+                ? `checks every ${link.intervalMin} min`
+                : "manual sync only"}
+            {sourceKind(link.url) === "local" && canManage && (
+              <span className="block break-all text-[11px]">Synced file: {link.url}</span>
+            )}
           </p>
         </div>
         {canManage && (
-          <div className="flex gap-2">
-            <ActionForm action={syncExcelLinkNow.bind(null, id)} label="Sync now" successMessage="Workbook synced." className="" />
-            <a className="rounded-md border px-3 py-1.5 text-sm" href={link.url} target="_blank" rel="noreferrer">
-              Open in Excel
-            </a>
+          <div className="flex flex-wrap items-start gap-2">
+            {sourceKind(link.url) !== "upload" && (
+              <ActionForm action={syncExcelLinkNow.bind(null, id)} label="Sync now" successMessage="Workbook synced." className="" />
+            )}
+            {sourceKind(link.url) === "web" && (
+              <a className="rounded-md border px-3 py-1.5 text-sm" href={link.url} target="_blank" rel="noreferrer">
+                Open in Excel
+              </a>
+            )}
+            <details className="relative">
+              <summary className="cursor-pointer rounded-md border px-3 py-1.5 text-sm">Upload latest copy</summary>
+              <div className="absolute right-0 z-20 mt-2 w-72 rounded-xl border bg-card p-3 shadow-lg">
+                <ActionForm action={uploadExcelCopy.bind(null, id)} label="Upload and sync" successMessage="Workbook uploaded and synced." className="space-y-3">
+                  <input name="workbook" type="file" accept=".xlsx,.xlsm" required className="text-xs" />
+                  <p className="text-[11px] text-muted-foreground">Up to 4.5 MB. Applies your sheet settings immediately.</p>
+                </ActionForm>
+              </div>
+            </details>
           </div>
         )}
       </header>

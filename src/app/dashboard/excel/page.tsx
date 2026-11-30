@@ -58,19 +58,24 @@ export default async function ExcelLinksPage() {
         {manager && (
           <aside className="surface">
             <h2 className="section-title">Link a workbook</h2>
-            <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
-              <li>In Excel Online choose Share → Copy link.</li>
-              <li>Set the link to “Anyone with the link can view” (or as your IT allows).</li>
-              <li>Paste it below. Nothing is imported until you confirm each sheet.</li>
-            </ol>
+            <div className="mt-2 space-y-2 text-xs text-muted-foreground">
+              <p>
+                <strong className="text-brand-navy">Recommended (works with normal company access):</strong> on the OfficeHub
+                server, open the SharePoint folder in the browser and choose <em>Add shortcut to My files</em> (or <em>Sync</em>).
+                OneDrive keeps the file on the server up to date. In File Explorer, right-click the workbook →{" "}
+                <em>Always keep on this device</em>, then Shift+right-click → <em>Copy as path</em> and paste it below.
+              </p>
+              <p>Or paste a SharePoint link set to “Anyone with the link can view”, or leave it empty and upload copies yourself.</p>
+              <p>Nothing is imported until you confirm each sheet.</p>
+            </div>
             <ActionForm action={createExcelLink} label="Link and analyse" className="mt-4 space-y-3">
               <label className="field">
                 Name
                 <input name="name" required minLength={2} maxLength={120} placeholder="e.g. BI team tracker" />
               </label>
               <label className="field">
-                Share link
-                <input name="url" type="url" required maxLength={2000} placeholder="https://company.sharepoint.com/:x:/s/…" />
+                Synced file path or share link (empty = upload copies)
+                <input name="url" maxLength={2000} placeholder="C:\Users\you\OneDrive - Company\BI\Tracker.xlsx" />
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="autoSync" defaultChecked /> Keep in sync automatically

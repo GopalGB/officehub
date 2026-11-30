@@ -472,10 +472,13 @@ export const userTeamSchema = z.object({
 
 export const excelLinkSchema = z.object({
   name: z.string().trim().min(2, "Name this workbook").max(120),
+  // A SharePoint/OneDrive https link, a OneDrive-synced file path on the
+  // server, or empty for a workbook updated by uploading copies.
   url: z
-    .url("Paste the full SharePoint or OneDrive share link")
+    .string()
+    .trim()
     .max(2000)
-    .refine((v) => v.startsWith("https://"), "Use the https share link"),
+    .refine((v) => !/^http:\/\//i.test(v), "Use the https share link"),
   shareWithAll: z.boolean().default(false),
   viewerIds: z.array(z.string().cuid()).max(200).default([]),
   autoSync: z.boolean().default(true),
