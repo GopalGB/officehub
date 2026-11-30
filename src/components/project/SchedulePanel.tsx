@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/ui/help-tip";
 import { ScheduleGantt, type GanttState } from "@/components/project/ScheduleGantt";
 import { toGanttRow, ganttRange } from "@/lib/gantt";
 import { reasonLabel, STATE_LABEL, dayKey, daysBetween } from "@/lib/schedule-metrics";
@@ -81,10 +82,7 @@ export function SchedulePanel({
   return (
     <section id="schedule" className="surface min-w-0 space-y-4 scroll-mt-24">
       <div>
-        <h2 className="section-title">Schedule</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Original target against today&apos;s plan, every date change with its reason, and how enhancements extend delivery.
-        </p>
+        <h2 className="section-title flex items-center gap-2">Schedule<HelpTip>Original target against today&apos;s plan, every date change with its reason, and how enhancements extend delivery.</HelpTip></h2>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {tiles.map(([value, label, note]) => (

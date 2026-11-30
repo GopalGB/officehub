@@ -1,4 +1,5 @@
 import { assignablePeopleWhere } from "@/lib/project-people";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../../auth";
 import { db } from "@/lib/db";
 import { projectAccessWhere, isManagerOrAbove } from "@/lib/rbac";
@@ -24,12 +25,8 @@ export default async function NewProjectPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="eyebrow">Projects / Create</p>
-        <h1 className="page-title">Start a project</h1>
-        <p className="page-subtitle">
-          Define ownership, the outcome, and the delivery date. Add detail as
-          work progresses.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Start a project<HelpTip label="About this page">Define ownership, the outcome, and the delivery date. Add detail as
+          work progresses.</HelpTip></h1>
       </header>
       <div className="surface">
         <ProjectForm

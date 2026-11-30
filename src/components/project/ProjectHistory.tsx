@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/ui/help-tip";
 import Link from "next/link";
 import type { AuditLog, ProjectRevision } from "@prisma/client";
 import { formatDateTime } from "@/lib/utils";
@@ -121,12 +122,13 @@ export function ProjectHistory({
   return (
     <div className="space-y-6">
       <section className="surface">
-        <h2 className="section-title">Saved project versions</h2>
-        <p className="page-subtitle">
-          Compare previous details. Restoring creates a new version and keeps
-          later history. Reports, enhancements, and daily plans have their own
-          change history below.
-        </p>
+        <h2 className="section-title flex items-center gap-2">
+          Saved project versions
+          <HelpTip>
+            Compare previous details. Restoring creates a new version and keeps later history. Reports, enhancements and
+            daily plans have their own history below.
+          </HelpTip>
+        </h2>
         <div className="mt-5 divide-y">
           {revisions.map((r) => (
             <details key={r.id} className="py-4">
@@ -171,11 +173,10 @@ export function ProjectHistory({
         </div>
       </section>
       <section className="surface">
-        <h2 className="section-title">Change history</h2>
-        <p className="page-subtitle">
-          Who changed what and when. History starts when this version of the
-          workspace is installed.
-        </p>
+        <h2 className="section-title flex items-center gap-2">
+          Change history
+          <HelpTip>Who changed what and when.</HelpTip>
+        </h2>
         <ol className="mt-5 divide-y">
           {events.map((e) => {
             const meta = object(e.meta),

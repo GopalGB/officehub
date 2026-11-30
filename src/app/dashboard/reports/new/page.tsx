@@ -1,4 +1,5 @@
 import { assignablePeopleWhere } from "@/lib/project-people";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../../auth";
 import { db } from "@/lib/db";
 import { projectAccessWhere } from "@/lib/rbac";
@@ -27,11 +28,7 @@ export default async function NewReport() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="eyebrow">Reports / Create</p>
-        <h1 className="page-title">New report</h1>
-        <p className="page-subtitle">
-          Keep the deliverable, its document link, and its progress together.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">New report<HelpTip label="About this page">Keep the deliverable, its document link, and its progress together.</HelpTip></h1>
       </header>
       <section className="surface">
         {projects.length ? (

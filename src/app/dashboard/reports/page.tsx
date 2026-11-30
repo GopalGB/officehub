@@ -1,4 +1,5 @@
 import { assignablePeopleWhere } from "@/lib/project-people";
+import { HelpTip } from "@/components/ui/help-tip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "../../../../auth";
@@ -81,11 +82,8 @@ export default async function TasksPage({
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-sm text-slate-500">
-            Project reports and deliverables. Open a report to edit its notes,
-            link, owner, or deadline.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight flex flex-wrap items-center gap-2">Reports<HelpTip label="About this page">Project reports and deliverables. Open a report to edit its notes,
+            link, owner, or deadline.</HelpTip></h1>
         </div>
         <div className="flex gap-2">
           <Button asChild>

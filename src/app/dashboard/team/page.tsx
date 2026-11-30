@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/rbac";
@@ -32,22 +33,15 @@ export default async function TeamPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
-        <p className="text-sm text-slate-500">
-          Invite teammates, set their team and role. Mark someone <strong>Not active</strong> when
+        <h1 className="text-2xl font-semibold tracking-tight flex flex-wrap items-center gap-2">Team<HelpTip label="About this page">Invite teammates, set their team and role. Mark someone <strong>Not active</strong> when
           they are away or off BI work: they keep their history and can still sign in, but are not
-          offered for new work. Disable login only when someone leaves.
-        </p>
+          offered for new work. Disable login only when someone leaves.</HelpTip></h1>
       </header>
 
       <Card>
         <CardHeader>
           <CardTitle>Add teammate</CardTitle>
-          <CardDescription>
-            Two ways. Pick whichever fits the moment — invite link if they&apos;ll set their own
-            password, or set the password yourself if you&apos;re onboarding in person and want
-            them in immediately.
-          </CardDescription>
+          <CardDescription>Send an invite link, or set their password yourself.</CardDescription>
         </CardHeader>
         <CardContent>
           <AddTeammateTabs />

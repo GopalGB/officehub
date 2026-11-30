@@ -1,4 +1,5 @@
 import { assignablePeopleWhere } from "@/lib/project-people";
+import { HelpTip } from "@/components/ui/help-tip";
 import {
   weekStart,
   addDays,
@@ -195,11 +196,8 @@ export default async function ManagerPage({
   return (
     <div className="min-w-0 max-w-full space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Team overview</h1>
-        <p className="text-sm text-slate-500">
-          See who is working on what, today and throughout the fiscal week. All
-          projects and reports are visible to managers and administrators.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight flex flex-wrap items-center gap-2">Team overview<HelpTip label="About this page">See who is working on what, today and throughout the fiscal week. All
+          projects and reports are visible to managers and administrators.</HelpTip></h1>
       </header>
 
       <TeamProjectSummary rows={peopleSummary} asOf={summaryDay} />

@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/ui/help-tip";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -125,10 +126,7 @@ export default async function ExcelLinkPage({
 
       <section className="surface space-y-4">
         <div>
-          <h2 className="section-title">What is in this workbook · {sheets.length} sheets</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            OfficeHub suggests what each sheet is for. Confirm it to start syncing. Unconfirmed sheets are only shown as tables.
-          </p>
+          <h2 className="section-title flex items-center gap-2">What is in this workbook · {sheets.length} sheets<HelpTip>OfficeHub suggests what each sheet is for. Confirm it to start syncing. Unconfirmed sheets are only shown as tables.</HelpTip></h2>
         </div>
         {sheets.length === 0 && <p className="text-sm text-muted-foreground">No sheets read yet. Use Sync now after fixing the link.</p>}
         {canManage && sheets.length > 0 ? (

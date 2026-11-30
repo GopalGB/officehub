@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import type { Prisma } from "@prisma/client";
 import { auth } from "../../../../../auth";
 import { db } from "@/lib/db";
@@ -88,11 +89,7 @@ export default async function ProjectTimelinePage({
     <div className="min-w-0 max-w-full space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Projects / Timeline</p>
-          <h1 className="page-title">Project timeline</h1>
-          <p className="page-subtitle">
-            Each project&apos;s plan against its original target. Hover a row to see why its date moved.
-          </p>
+          <h1 className="page-title flex flex-wrap items-center gap-2">Project timeline<HelpTip label="About this page">Each project&apos;s plan against its original target. Hover a row to see why its date moved.</HelpTip></h1>
         </div>
         <nav className="view-switch" aria-label="Project views">
           <Link href="/dashboard/projects">Cards</Link>
@@ -162,8 +159,7 @@ export default async function ProjectTimelinePage({
           )}
         </section>
         <aside className="surface">
-          <h2 className="section-title">Why target dates moved</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Count of target-date changes in the projects shown.</p>
+          <h2 className="section-title flex items-center gap-2">Why target dates moved<HelpTip>Count of target-date changes in the projects shown.</HelpTip></h2>
           <ul className="mt-4 space-y-2.5">
             {reasons.map(([reason, n]) => (
               <li key={reason ?? "none"} title={`${reasonLabel(reason)}: ${n} change${n === 1 ? "" : "s"}`}>

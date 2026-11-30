@@ -1,4 +1,5 @@
 import { auth } from "../../../../auth";
+import { HelpTip } from "@/components/ui/help-tip";
 import { db } from "@/lib/db";
 import {
   saveCredential,
@@ -47,13 +48,9 @@ export default async function VaultPage({
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="eyebrow">Resources / Servers & passwords</p>
-        <h1 className="page-title">Servers & passwords</h1>
-        <p className="page-subtitle">
-          Keep server, Aero and JCP logins in one place. <strong>Only me</strong> entries are visible to you alone;{" "}
+        <h1 className="page-title flex flex-wrap items-center gap-2">Servers & passwords<HelpTip label="About this page">Keep server, Aero and JCP logins in one place. <strong>Only me</strong> entries are visible to you alone;{" "}
           <strong>My team</strong> entries are visible to everyone in {me.team ? `the ${me.team} team` : "your team"}.
-          Passwords are encrypted and every view is logged.
-        </p>
+          Passwords are encrypted and every view is logged.</HelpTip></h1>
       </header>
       {!ready && (
         <p role="alert" className="rounded-lg border border-brand-orange bg-brand-tint p-3 text-sm text-brand-navy">
