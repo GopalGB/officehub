@@ -9,7 +9,9 @@ import {
 } from "@/lib/fiscal";
 import { dayLoad } from "@/lib/planning";
 import { summarizePeopleProjects } from "@/lib/project-summary";
-import { TeamProjectSummary } from "@/components/dashboard/TeamProjectSummary";
+import { HealthBadge } from "@/components/project/HealthBadge";
+import { loadSchedules } from "@/lib/schedule-data";
+import { projectHealth } from "@/lib/schedule-metrics";
 import { ProjectStatusEnum } from "@/lib/validation";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -132,6 +134,7 @@ export default async function ManagerPage({
     weekLeaves,
     notActive,
     openHelp,
+    schedules,
   ] = await Promise.all([
     db.user.findMany({
       where: assignablePeopleWhere,
@@ -170,7 +173,12 @@ export default async function ManagerPage({
       orderBy: { name: "asc" },
     }),
     db.helpRequest.count({ where: { status: "OPEN" } }),
+    loadSchedules({ status: { notIn: ["ARCHIVED", "COMPLETED"] } }, 1000),
   ]);
+  // Same health rule as every other screen, keyed by project.
+  const healthById = new Map(
+    schedules.map((r) => [r.id, projectHealth({ status: r.status, summary: r.summary, today: summaryDay })]),
+  );
   const leaveOn = (person: { id: string; name: string }, date: Date) =>
     weekLeaves.find(
       (l) =>
@@ -200,176 +208,150 @@ export default async function ManagerPage({
           projects and reports are visible to managers and administrators.</HelpTip></h1>
       </header>
 
-      <TeamProjectSummary rows={peopleSummary} asOf={summaryDay} />
-      <section className="surface space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="surface min-w-0 space-y-4 !p-0">
+        <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5">
           <div>
-            <h2 className="section-title">Team commitments</h2>
-            <form className="mt-3 flex items-end gap-2">
-              <label className="field">
-                View work for
-                <input type="date" name="day" defaultValue={dateKey(today)} />
-              </label>
-              <button
-                className="rounded-md border bg-card px-3 py-2 text-xs font-medium"
-                type="submit"
-              >
-                View day
+            <h2 className="section-title">Team this week</h2>
+            <p className="mt-1 text-xs text-slate-500">{fiscalLabel(today, configs)}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <form className="flex items-center gap-2">
+              <input
+                type="date"
+                name="day"
+                aria-label="View work for"
+                defaultValue={dateKey(today)}
+                className="h-8 rounded-md border border-slate-200 px-2"
+              />
+              <button className="h-8 rounded-md border border-slate-200 px-2.5 font-medium" type="submit">
+                View
               </button>
             </form>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {fiscalLabel(today, configs)} · Monday to Friday
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1 text-sm">
             <Link className="text-link" href="/dashboard/requests">
-              Request intake · {pendingRequests} pending →
+              New requests · {pendingRequests}
             </Link>
             <Link className="text-link" href="/dashboard/help">
-              Help pool · {openHelp} open →
+              Help pool · {openHelp}
             </Link>
             <Link className="text-link" href="/dashboard/leaves">
-              Leaves this week · {new Set(weekLeaves.map((l) => l.personName)).size} people →
+              On leave · {new Set(weekLeaves.map((l) => l.personName)).size}
             </Link>
           </div>
         </div>
-        <div className="grid gap-4 xl:grid-cols-2">
-          {people.map((person) => {
-            const own = plans.filter((p) => p.userId === person.id),
-              todayLoad = dayLoad(own, today);
-            const daily = [1, 2, 3, 4, 5].map((i) =>
-                dayLoad(own, addDays(start, i)),
-              ),
-              blocks = daily.reduce((sum, d) => sum + d.entries.length, 0);
-            const owned = activeProjects.filter(
-              (p) =>
-                p.ownerId === person.id ||
-                p.coOwnerId === person.id ||
-                p.members.some((m) => m.id === person.id),
-            );
-            const reports = openReports.filter(
-              (r) => r.assigneeId === person.id,
-            );
-            return (
-              <article key={person.id} className="rounded-xl border p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold">{person.name}</h3>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {owned.length} active projects · {reports.length} open
-                      reports
-                    </p>
-                  </div>
-                  <span className="flex flex-col items-end gap-1">
-                    {leaveOn(person, today) && (
-                      <span className="pill !bg-brand-tint !text-brand-orange">
-                        {leaveOn(person, today)!.type} today
-                      </span>
-                    )}
-                    <span className="pill">
-                      {blocks} focus block{blocks === 1 ? "" : "s"} this week
-                    </span>
-                  </span>
-                </div>
-                <div className="mt-4 grid grid-cols-5 gap-1">
-                  {daily.map((d, i) => (
-                    <div
-                      key={i}
-                      className={`rounded px-1 py-1.5 text-center ${leaveOn(person, addDays(start, i + 1)) ? "bg-brand-tint" : "bg-secondary"}`}
-                      title={`${["Mon", "Tue", "Wed", "Thu", "Fri"][i]}: ${d.entries.length} focus blocks`}
-                    >
-                      <p className="text-[9px] text-muted-foreground">
-                        {["Mon", "Tue", "Wed", "Thu", "Fri"][i]}
-                      </p>
-                      <p className="mt-0.5 text-xs font-semibold">
-                        {leaveOn(person, addDays(start, i + 1))
-                          ? "Leave"
-                          : d.entries.length || "–"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 border-t pt-3">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Focus for {formatDate(today)}
-                  </p>
-                  {todayLoad.entries.map((entry) => (
-                    <p key={entry.planId} className="mt-2 text-xs">
-                      <strong>{entry.title}</strong>
-                      {entry.adjusted && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          (changed for this day)
-                        </span>
+        <div className="max-w-full overflow-x-auto">
+          <table className="min-w-[760px] w-full text-sm">
+            <thead className="border-y border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-5 py-2.5 font-medium">Person</th>
+                <th className="px-3 py-2.5 text-right font-medium">Active</th>
+                <th className="px-3 py-2.5 text-right font-medium">Late</th>
+                <th className="px-3 py-2.5 text-right font-medium">Open reports</th>
+                {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d) => (
+                  <th key={d} className="w-12 px-1 py-2.5 text-center font-medium">
+                    {d}
+                  </th>
+                ))}
+                <th className="px-5 py-2.5 font-medium">Today</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {people.map((person) => {
+                const own = plans.filter((p) => p.userId === person.id);
+                const todayLoad = dayLoad(own, today);
+                const summary = peopleSummary.find((r) => r.id === person.id);
+                const theirs = activeProjects.filter(
+                  (p) => p.ownerId === person.id || p.coOwnerId === person.id || p.members.some((m) => m.id === person.id),
+                );
+                const late = theirs.filter((p) => {
+                  const key = healthById.get(p.id)?.key;
+                  return key === "OVERDUE" || key === "DELAYED" || key === "BLOCKED";
+                }).length;
+                const reports = openReports.filter((r) => r.assigneeId === person.id);
+                const todayLeave = leaveOn(person, today);
+                return (
+                  <tr key={person.id} className="align-top hover:bg-slate-50/60">
+                    <td className="px-5 py-3">
+                      <details>
+                        <summary className="cursor-pointer list-none font-medium text-slate-900 [&::-webkit-details-marker]:hidden">
+                          {person.name}
+                          <span className="ml-1 text-xs font-normal text-slate-400">▾</span>
+                        </summary>
+                        <ul className="mt-2 space-y-1.5 text-xs">
+                          {theirs.map((p) => {
+                            const h = healthById.get(p.id);
+                            return (
+                              <li key={p.id} className="flex items-center gap-2">
+                                {h && <HealthBadge health={h} />}
+                                <Link className="text-link truncate" href={`/dashboard/projects/${p.id}`}>
+                                  {p.title}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                          {reports.map((r) => (
+                            <li key={r.id}>
+                              <Link className="text-link" href={`/dashboard/reports/${r.id}`}>
+                                {r.title}
+                              </Link>{" "}
+                              <span className="text-slate-400">· report</span>
+                            </li>
+                          ))}
+                          {!theirs.length && !reports.length && <li className="text-slate-500">No active work.</li>}
+                        </ul>
+                      </details>
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums">{summary?.remaining ?? theirs.length}</td>
+                    <td className={`px-3 py-3 text-right tabular-nums ${late ? "font-semibold text-red-700" : "text-slate-400"}`}>
+                      {late}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums">
+                      {reports.length}
+                    </td>
+                    {[1, 2, 3, 4, 5].map((i) => {
+                      const date = addDays(start, i);
+                      const leave = leaveOn(person, date);
+                      const blocks = dayLoad(own, date).entries.length;
+                      return (
+                        <td key={i} className="px-1 py-3 text-center">
+                          <span
+                            title={leave ? leave.type : `${blocks} focus block${blocks === 1 ? "" : "s"}`}
+                            className={`inline-flex h-6 w-9 items-center justify-center rounded text-[11px] ${leave ? "bg-brand-tint font-medium text-brand-orange" : blocks ? "bg-blue-50 font-medium text-brand-navy" : "bg-slate-50 text-slate-300"}`}
+                          >
+                            {leave ? "Off" : blocks || "–"}
+                          </span>
+                        </td>
+                      );
+                    })}
+                    <td className="px-5 py-3 text-xs text-slate-700">
+                      {todayLeave ? (
+                        <span className="text-brand-orange">{todayLeave.type}</span>
+                      ) : todayLoad.entries.length ? (
+                        todayLoad.entries.slice(0, 2).map((e) => (
+                          <span key={e.planId} className="block truncate">
+                            {e.title}
+                            <span className="text-slate-400">
+                              {" "}
+                              · {projectNames[e.projectId] ?? own.find((p) => p.projectId === e.projectId)?.project.title ?? "Project"}
+                            </span>
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-slate-400">No focus planned</span>
                       )}
-                      <span className="mt-1 block text-[10px] text-muted-foreground">
-                        {projectNames[entry.projectId] ??
-                          own.find((p) => p.projectId === entry.projectId)
-                            ?.project.title ??
-                          "Project"}
-                      </span>
-                    </p>
-                  ))}
-                  {!todayLoad.entries.length && (
-                    <p className="text-xs text-muted-foreground">
-                      No focus blocks planned for today.
-                    </p>
-                  )}
-                </div>
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-xs text-brand-link">
-                    Projects, reports, and this week’s plan
-                  </summary>
-                  <div className="mt-3 space-y-2 text-xs">
-                    {owned.map((p) => (
-                      <p key={p.id}>
-                        <Link
-                          className="text-link"
-                          href={`/dashboard/projects/${p.id}`}
-                        >
-                          {p.title}
-                        </Link>
-                        {p.ownerId === person.id
-                          ? " · Owner"
-                          : p.coOwnerId === person.id
-                            ? " · Sub-owner"
-                            : " · Collaborator"}
-                      </p>
-                    ))}
-                    {reports.map((r) => (
-                      <p key={r.id}>
-                        <Link
-                          className="text-link"
-                          href={`/dashboard/reports/${r.id}`}
-                        >
-                          {r.title}
-                        </Link>{" "}
-                        · Report
-                      </p>
-                    ))}
-                    {own.map((p) => (
-                      <p key={p.id}>
-                        {p.title} ·{" "}
-                        {p.weekdays
-                          .filter((d) => d > 0 && d < 6)
-                          .map(
-                            (d) => ["Mon", "Tue", "Wed", "Thu", "Fri"][d - 1],
-                          )
-                          .join(", ")}
-                      </p>
-                    ))}
-                  </div>
-                </details>
-              </article>
-            );
-          })}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
         {notActive.length > 0 && (
-          <p className="border-t pt-3 text-xs text-muted-foreground">
+          <p className="px-5 pb-4 text-xs text-slate-500">
             Not active (not offered for new work):{" "}
             {notActive.map((p) => p.name + (p.team ? ` (${p.team})` : "")).join(", ")}
           </p>
         )}
+        {!notActive.length && <div className="pb-1" />}
       </section>
       <details
         className="disclosure"

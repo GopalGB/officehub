@@ -94,7 +94,8 @@ export default async function ProjectTimelinePage({
           <h1 className="page-title flex flex-wrap items-center gap-2">Project timeline<HelpTip label="About this page">Each project&apos;s plan against its original target. Hover a row to see why its date moved.</HelpTip></h1>
         </div>
         <nav className="view-switch" aria-label="Project views">
-          <Link href="/dashboard/projects">Cards</Link>
+          <Link href="/dashboard/projects">List</Link>
+          <Link href="/dashboard/projects?view=cards">Cards</Link>
           <Link href="/dashboard/board">Board</Link>
           <Link href="/dashboard/projects/timeline" aria-current="page">
             Timeline
@@ -136,27 +137,45 @@ export default async function ProjectTimelinePage({
         <AutoSubmitSelect name="state" defaultValue={state} options={STATE_FILTERS} />
       </form>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Schedule summary">
-        {[
-          [String(scheduled.length), "Projects with a target"],
+      <nav
+        aria-label="Schedule summary"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-3 lg:grid-cols-5"
+      >
+        {(
           [
-            String(delayed.length),
-            "Late now",
-            delayed.length
-              ? `${delayed.filter((r) => r.summary.state === "OVERDUE").length} overdue · ${delayed.filter((r) => r.summary.state === "SLIPPED").length} delayed${avgSlip ? ` (avg +${avgSlip}d)` : ""}`
-              : "",
-          ],
-          [delivered.length ? `${Math.round((onTime.length / delivered.length) * 100)}%` : "—", "Delivered on time", `${onTime.length} of ${delivered.length}`],
-          [String(extended.length), "Extended by enhancements"],
-          [String(reasons.reduce((s, [, n]) => s + n, 0)), "Target date changes"],
-        ].map(([value, label, note]) => (
-          <div key={label} className="surface !p-4">
-            <p className="text-2xl font-semibold text-slate-900">{value}</p>
-            <p className="mt-1 text-xs text-slate-600">{label}</p>
-            {note && <p className="mt-0.5 text-[11px] text-slate-500">{note}</p>}
-          </div>
+            [String(scheduled.length), "With a target", "ALL", ""],
+            [
+              String(delayed.length),
+              "Late now",
+              "SLIPPED",
+              delayed.length
+                ? `${delayed.filter((r) => r.summary.state === "OVERDUE").length} overdue · ${delayed.filter((r) => r.summary.state === "SLIPPED").length} delayed${avgSlip ? ` · avg +${avgSlip}d` : ""}`
+                : "",
+            ],
+            [
+              delivered.length ? `${Math.round((onTime.length / delivered.length) * 100)}%` : "–",
+              "Delivered on time",
+              "DONE",
+              delivered.length ? `${onTime.length} of ${delivered.length}` : "",
+            ],
+            [String(extended.length), "Extended by enhancements", "EXTENDED", ""],
+            [String(reasons.reduce((s, [, n]) => s + n, 0)), "Date changes", "ALL", ""],
+          ] as const
+        ).map(([value, label, filter, note]) => (
+          <Link
+            key={label}
+            href={`?${keep({ state: filter })}`}
+            aria-current={state === filter && filter !== "ALL" ? "true" : undefined}
+            className={`bg-white px-4 py-3 hover:bg-slate-50 ${state === filter && filter !== "ALL" ? "ring-2 ring-inset ring-[#DD6328]" : ""}`}
+          >
+            <span className={`block text-xl font-semibold ${label === "Late now" && delayed.length ? "text-red-700" : "text-slate-900"}`}>
+              {value}
+            </span>
+            <span className="block text-xs text-slate-600">{label}</span>
+            {note && <span className="block truncate text-[11px] text-slate-500">{note}</span>}
+          </Link>
         ))}
-      </section>
+      </nav>
 
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[1fr_300px]">
         <section className="surface min-w-0">

@@ -120,7 +120,8 @@ export default async function BoardPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="view-switch" aria-label="Project views">
-          <Link href="/dashboard/projects">Cards</Link>
+          <Link href="/dashboard/projects">List</Link>
+          <Link href="/dashboard/projects?view=cards">Cards</Link>
           <Link href="/dashboard/board" aria-current="page">
             Board
           </Link>
