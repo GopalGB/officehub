@@ -112,16 +112,21 @@ export function ScheduleGantt({
         >
           <div className="grid grid-cols-[var(--label)_1fr] border-b border-slate-200 pb-1 text-[10px] text-slate-500">
             <span className="sticky left-0 z-20 bg-white px-2">Project</span>
-            <div className="relative h-4">
-              {ticks.map((t) => (
-                <span
-                  key={t.at}
-                  className="absolute -translate-x-1/2 whitespace-nowrap"
-                  style={{ left: `${pos(t.at)}%` }}
-                >
-                  {t.label}
-                </span>
-              ))}
+            <div className="relative h-7">
+              {/* Period over month, stacked, so labels stay apart on narrow charts. */}
+              {ticks.map((t) => {
+                const [period, month] = t.label.includes(" · ") ? t.label.split(" · ") : [t.label, ""];
+                return (
+                  <span
+                    key={t.at}
+                    className="absolute -translate-x-1/2 whitespace-nowrap text-center leading-tight"
+                    style={{ left: `${pos(t.at)}%` }}
+                  >
+                    {period}
+                    {month && <span className="block text-slate-400">{month}</span>}
+                  </span>
+                );
+              })}
             </div>
           </div>
           <ul className="relative">
