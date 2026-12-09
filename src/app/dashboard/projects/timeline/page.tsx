@@ -8,7 +8,7 @@ import { projectBoardFilters } from "@/lib/project-board";
 import { assignablePeopleWhere } from "@/lib/project-people";
 import { loadSchedules } from "@/lib/schedule-data";
 import { toGanttRow, ganttRange } from "@/lib/gantt";
-import { reasonLabel, dayKey } from "@/lib/schedule-metrics";
+import { reasonLabel, dayKey, projectHealth } from "@/lib/schedule-metrics";
 import { localToday } from "@/lib/fiscal";
 import { ScheduleGantt } from "@/components/project/ScheduleGantt";
 import { AutoSubmitSelect } from "@/components/ui/auto-submit-select";
@@ -50,34 +50,38 @@ export default async function ProjectTimelinePage({
     }),
     db.fiscalYearConfig.findMany(),
   ]);
+  const today = localToday();
+  const healthOf = new Map(rows.map((r) => [r.id, projectHealth({ status: r.status, summary: r.summary, today })]));
+  const isLate = (r: (typeof rows)[number]) => r.summary.state === "SLIPPED" || r.summary.state === "OVERDUE";
   const filtered = rows.filter((r) => {
     const s = r.summary.state;
-    if (state === "SLIPPED") return s === "SLIPPED" || s === "OVERDUE" || s === "DONE_LATE";
+    if (state === "SLIPPED") return isLate(r);
     if (state === "ACTIVE") return !s.startsWith("DONE");
     if (state === "DONE") return s.startsWith("DONE");
     if (state === "EXTENDED") return r.summary.enhancementExtensionDays > 0;
     return true;
   });
-  // Delayed first, then by target date, so problems are at the top.
-  const rank = { OVERDUE: 0, SLIPPED: 1, DONE_LATE: 2, ON_PLAN: 3, PULLED_IN: 4, DONE_ON_TIME: 5, UNSCHEDULED: 6 } as const;
+  // Same order as the projects list: most urgent health first, then the
+  // longest overdue or delay, then the nearest target.
   filtered.sort(
     (a, b) =>
-      rank[a.summary.state] - rank[b.summary.state] ||
+      healthOf.get(a.id)!.rank - healthOf.get(b.id)!.rank ||
       b.summary.overdueDays - a.summary.overdueDays ||
       b.summary.slipDays - a.summary.slipDays ||
       (a.summary.currentTarget?.getTime() ?? Infinity) - (b.summary.currentTarget?.getTime() ?? Infinity),
   );
-  const gantt = filtered.map(toGanttRow);
-  const today = localToday();
+  const gantt = filtered.map((r) => toGanttRow(r, today));
   const range = ganttRange(gantt, today, configs);
 
-  const scheduled = filtered.filter((r) => r.summary.state !== "UNSCHEDULED");
-  const delayed = filtered.filter((r) => r.summary.state === "SLIPPED" || r.summary.state === "OVERDUE");
-  const delivered = filtered.filter((r) => r.summary.state.startsWith("DONE"));
+  // The summary strip describes the whole selection, not the state filter, so
+  // its numbers stay put when one of its cells is clicked.
+  const scheduled = rows.filter((r) => r.summary.state !== "UNSCHEDULED");
+  const late = rows.filter(isLate);
+  const lateBy = (key: string) => late.filter((r) => healthOf.get(r.id)!.key === key).length;
+  const delivered = rows.filter((r) => r.summary.state.startsWith("DONE"));
   const onTime = delivered.filter((r) => r.summary.state === "DONE_ON_TIME");
-  const extended = filtered.filter((r) => r.summary.enhancementExtensionDays > 0);
-  const slipped = delayed.filter((r) => r.summary.slipDays > 0);
-  const avgSlip = slipped.length ? Math.round(slipped.reduce((s, r) => s + r.summary.slipDays, 0) / slipped.length) : 0;
+  const extended = rows.filter((r) => r.summary.enhancementExtensionDays > 0);
+  const dateChanges = rows.reduce((n, r) => n + r.reasons.reduce((m, x) => m + x.count, 0), 0);
   const reasonTotals = new Map<string | null, number>();
   for (const r of filtered) for (const x of r.reasons) reasonTotals.set(x.reason, (reasonTotals.get(x.reason) ?? 0) + x.count);
   const reasons = [...reasonTotals.entries()].sort((a, b) => b[1] - a[1]);
@@ -89,19 +93,17 @@ export default async function ProjectTimelinePage({
 
   return (
     <div className="min-w-0 max-w-full space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title flex flex-wrap items-center gap-2">Project timeline<HelpTip label="About this page">Each project&apos;s plan against its original target. Hover a row to see why its date moved.</HelpTip></h1>
-        </div>
-        <nav className="view-switch" aria-label="Project views">
-          <Link href="/dashboard/projects">List</Link>
-          <Link href="/dashboard/projects?view=cards">Cards</Link>
-          <Link href="/dashboard/board">Board</Link>
-          <Link href="/dashboard/projects/timeline" aria-current="page">
-            Timeline
-          </Link>
-        </nav>
-      </div>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="page-title flex flex-wrap items-center gap-2">Project timeline<HelpTip label="About this page">Each project&apos;s plan against its original target. Hover a row to see why its date moved.</HelpTip></h1>
+      </header>
+      <nav className="view-switch" aria-label="Project views">
+        <Link href="/dashboard/projects">List</Link>
+        <Link href="/dashboard/projects?view=cards">Cards</Link>
+        <Link href="/dashboard/board">Board</Link>
+        <Link href="/dashboard/projects/timeline" aria-current="page">
+          Timeline
+        </Link>
+      </nav>
 
       <form method="get" className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
         {manager && (
@@ -143,13 +145,20 @@ export default async function ProjectTimelinePage({
       >
         {(
           [
-            [String(scheduled.length), "With a target", "ALL", ""],
+            [String(scheduled.length), "With a target", null, ""],
             [
-              String(delayed.length),
+              String(late.length),
               "Late now",
               "SLIPPED",
-              delayed.length
-                ? `${delayed.filter((r) => r.summary.state === "OVERDUE").length} overdue · ${delayed.filter((r) => r.summary.state === "SLIPPED").length} delayed${avgSlip ? ` · avg +${avgSlip}d` : ""}`
+              late.length
+                ? [
+                    [lateBy("OVERDUE"), "overdue"],
+                    [lateBy("BLOCKED"), "blocked"],
+                    [lateBy("DELAYED"), "delayed"],
+                  ]
+                    .filter(([n]) => n)
+                    .map(([n, what]) => `${n} ${what}`)
+                    .join(" · ")
                 : "",
             ],
             [
@@ -159,22 +168,36 @@ export default async function ProjectTimelinePage({
               delivered.length ? `${onTime.length} of ${delivered.length}` : "",
             ],
             [String(extended.length), "Extended by enhancements", "EXTENDED", ""],
-            [String(reasons.reduce((s, [, n]) => s + n, 0)), "Date changes", "ALL", ""],
+            [String(dateChanges), "Date changes", null, ""],
           ] as const
-        ).map(([value, label, filter, note], i) => (
-          <Link
-            key={label}
-            href={`?${keep({ state: filter })}`}
-            aria-current={state === filter && filter !== "ALL" ? "true" : undefined}
-            className={`bg-white px-4 py-3 hover:bg-slate-50 ${i === 4 ? "col-span-2 lg:col-span-1" : ""} ${state === filter && filter !== "ALL" ? "ring-2 ring-inset ring-[#DD6328]" : ""}`}
-          >
-            <span className={`block text-xl font-semibold ${label === "Late now" && delayed.length ? "text-red-700" : "text-slate-900"}`}>
-              {value}
-            </span>
-            <span className="block text-xs text-slate-600">{label}</span>
-            {note && <span className="block text-[11px] text-slate-500">{note}</span>}
-          </Link>
-        ))}
+        ).map(([value, label, filter, note], i) => {
+          const selected = filter !== null && state === filter;
+          const body = (
+            <>
+              <span className={`block text-xl font-semibold ${label === "Late now" && late.length ? "text-red-700" : "text-slate-900"}`}>
+                {value}
+              </span>
+              <span className="block text-xs text-slate-600">{label}</span>
+              {note && <span className="block text-[11px] text-slate-500">{note}</span>}
+            </>
+          );
+          const cell = `bg-white px-4 py-3 ${i === 4 ? "col-span-2 lg:col-span-1" : ""}`;
+          return filter === null ? (
+            <div key={label} className={cell}>
+              {body}
+            </div>
+          ) : (
+            <Link
+              key={label}
+              href={`?${keep({ state: selected ? "ALL" : filter })}`}
+              aria-current={selected ? "true" : undefined}
+              title={selected ? "Show all again" : `Show only: ${label.toLowerCase()}`}
+              className={`${cell} hover:bg-slate-50 ${selected ? "ring-2 ring-inset ring-brand-orange" : ""}`}
+            >
+              {body}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[1fr_300px]">
@@ -195,13 +218,20 @@ export default async function ProjectTimelinePage({
                   <span className="font-semibold text-slate-900">{n}</span>
                 </div>
                 <div className="mt-1 h-2 rounded bg-slate-100">
-                  <div className="h-2 rounded" style={{ width: `${(n / maxReason) * 100}%`, background: "#0084D4" }} />
+                  <div
+                    className="h-2 rounded"
+                    style={{
+                      width: `${(n / maxReason) * 100}%`,
+                      // Good news and missing data should not look like every other delay.
+                      background: reason === null ? "#94a3b8" : reason === "EARLIER" ? "#16a34a" : "#0084D4",
+                    }}
+                  />
                 </div>
               </li>
             ))}
             {!reasons.length && <li className="text-sm text-muted-foreground">No target dates have moved.</li>}
           </ul>
-          {state !== "SLIPPED" && delayed.length > 0 && (
+          {state !== "SLIPPED" && late.length > 0 && (
             <Link className="text-link mt-4 inline-block text-xs" href={`?${keep({ state: "SLIPPED" })}`}>
               Show late projects only →
             </Link>

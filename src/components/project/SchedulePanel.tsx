@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
-import { HealthBadge } from "@/components/project/HealthBadge";
 import {
   ScheduleGantt,
   type GanttRow,
@@ -12,7 +11,6 @@ import {
   STATE_LABEL,
   dayKey,
   daysBetween,
-  projectHealth,
 } from "@/lib/schedule-metrics";
 import type { ScheduleRow } from "@/lib/schedule-data";
 import type { FiscalConfig } from "@/lib/fiscal";
@@ -79,8 +77,7 @@ export function SchedulePanel({
 }) {
   const s = row.summary;
   const today = localToday();
-  const health = projectHealth({ status: row.status, summary: s, today });
-  const projectRow = toGanttRow({ ...row, title: "Original delivery" });
+  const projectRow = toGanttRow({ ...row, title: "Delivery" }, today);
   projectRow.href = undefined;
   projectRow.subtitle = undefined;
 
@@ -116,7 +113,7 @@ export function SchedulePanel({
         baseline: dayKey(baseline),
         extensionEnd: null,
         state,
-        stateLabel: STATE_LABEL[state],
+        stateLabel: slip ? `${STATE_LABEL[state]} · ${slip > 0 ? "+" : ""}${slip}d` : STATE_LABEL[state],
         slipDays: slip,
         extensionDays: 0,
         reschedules: changes.filter(
@@ -289,7 +286,6 @@ export function SchedulePanel({
           </HelpTip>
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-          <HealthBadge health={health} />
           {facts}
         </div>
       </div>

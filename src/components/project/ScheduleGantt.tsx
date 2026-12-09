@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -74,6 +74,17 @@ export function ScheduleGantt({
   today: string;
   labelWidth?: number;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const todayLine = useRef<HTMLSpanElement>(null);
+  // On narrow screens the chart scrolls sideways; open it at today rather
+  // than at the earliest date, where nothing current is visible.
+  useEffect(() => {
+    const box = scroller.current;
+    const line = todayLine.current;
+    if (!box || !line || box.scrollWidth <= box.clientWidth) return;
+    const offset = line.getBoundingClientRect().left - box.getBoundingClientRect().left;
+    box.scrollLeft += offset - box.clientWidth * 0.7;
+  }, []);
   const [hover, setHover] = useState<{
     row: GanttRow;
     x: number;
@@ -91,11 +102,12 @@ export function ScheduleGantt({
   return (
     <div className="min-w-0">
       <div
+        ref={scroller}
         className="max-w-full overflow-x-auto"
         onMouseLeave={() => setHover(null)}
       >
         <div
-          className="min-w-[calc(var(--label)+460px)]"
+          className="min-w-[calc(var(--label)+360px)]"
           style={{ ["--label" as string]: `min(${labelWidth}px, 40vw)` }}
         >
           <div className="grid grid-cols-[var(--label)_1fr] border-b border-slate-200 pb-1 text-[10px] text-slate-500">
@@ -147,17 +159,16 @@ export function ScheduleGantt({
                         {row.title}
                       </span>
                     )}
-                    <span className="flex items-center gap-1 truncate text-[10px] text-slate-600">
+                    <span className="flex items-start gap-1 text-[10px] leading-tight text-slate-600">
                       <style.Icon
                         className="h-3 w-3 shrink-0"
                         style={{ color: style.bar }}
                         aria-hidden="true"
                       />
-                      {row.stateLabel}
-                      {row.slipDays !== 0 &&
-                        row.state !== "UNSCHEDULED" &&
-                        ` · ${row.slipDays > 0 ? "+" : ""}${row.slipDays}d`}
-                      {row.subtitle && ` · ${row.subtitle}`}
+                      <span className="min-w-0">
+                        {row.stateLabel}
+                        {row.subtitle && ` · ${row.subtitle}`}
+                      </span>
                     </span>
                   </div>
                   <button
@@ -312,7 +323,8 @@ export function ScheduleGantt({
                 <span />
                 <span className="relative">
                   <span
-                    className="absolute inset-y-0 w-0.5 bg-brand-orange"
+                    ref={todayLine}
+                    className="absolute inset-y-0 w-0.5 bg-brand-navy"
                     style={{ left: `${todayPos}%` }}
                   />
                 </span>
@@ -425,7 +437,7 @@ function GanttLegend({ rows }: { rows: GanttRow[] }) {
         </span>
       )}
       <span className="inline-flex items-center gap-1">
-        <span className="inline-block h-3 w-0.5 bg-brand-orange" /> Today
+        <span className="inline-block h-3 w-0.5 bg-brand-navy" /> Today
       </span>
     </div>
   );

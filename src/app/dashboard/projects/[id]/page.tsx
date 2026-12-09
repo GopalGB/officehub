@@ -64,6 +64,13 @@ import {
 } from "@/app/dashboard/actions";
 
 /** Present three project sections while preserving legacy tab and enhancement links. */
+const STATUS_SHOWN_BY_HEALTH: Partial<Record<string, string[]>> = {
+  BLOCKED: ["BLOCKED"],
+  ON_HOLD: ["ON_HOLD"],
+  COMPLETED: ["DONE", "DONE_LATE"],
+  ARCHIVED: ["ARCHIVED"],
+};
+
 export default async function ProjectDetailPage({
   params,
   searchParams,
@@ -326,7 +333,10 @@ export default async function ProjectDetailPage({
           <div className="min-w-0 flex-1 space-y-2">
             <h1 className="page-title min-w-0 break-words">{project.title}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-600">
-              <ProjectStatusBadge status={project.status} />
+              {/* One pill when status and health say the same thing. */}
+              {!(health && STATUS_SHOWN_BY_HEALTH[project.status]?.includes(health.key)) && (
+                <ProjectStatusBadge status={project.status} />
+              )}
               {health && <HealthBadge health={health} />}
               <span className="flex items-center gap-1.5">
                 <Avatar name={project.owner.name} className="h-6 w-6 text-[10px]" />

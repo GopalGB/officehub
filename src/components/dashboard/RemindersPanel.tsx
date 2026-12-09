@@ -6,8 +6,10 @@ import { ActionForm } from "@/components/ui/action-form";
 import { localToday } from "@/lib/fiscal";
 import { formatDate } from "@/lib/utils";
 
-export async function RemindersPanel({ userId }: { userId: string }) {
-  const items = (await reminderFeed(userId, 7)).slice(0, 8);
+/** `skipReportsDue` leaves out report due dates where the page already lists
+ * them (Home's attention list), so the same item is not shown twice. */
+export async function RemindersPanel({ userId, skipReportsDue = false }: { userId: string; skipReportsDue?: boolean }) {
+  const items = (await reminderFeed(userId, 7)).filter((i) => !skipReportsDue || i.kind !== "Report due").slice(0, 8);
   const today = localToday().getTime();
   return (
     <section className="surface">
@@ -34,7 +36,11 @@ export async function RemindersPanel({ userId }: { userId: string }) {
             )}
           </li>
         ))}
-        {!items.length && <li className="py-3 text-sm text-muted-foreground">Nothing due in the next 7 days.</li>}
+        {!items.length && (
+          <li className="py-3 text-sm text-muted-foreground">
+            {skipReportsDue ? "No other reminders in the next 7 days." : "Nothing due in the next 7 days."}
+          </li>
+        )}
       </ul>
     </section>
   );

@@ -136,8 +136,22 @@ export default async function ManagerPage({
     openHelp,
     schedules,
   ] = await Promise.all([
+    // Admins are not assignable, but if one owns open work it must still
+    // appear here, or that work is invisible on the manager's page.
     db.user.findMany({
-      where: assignablePeopleWhere,
+      where: {
+        OR: [
+          assignablePeopleWhere,
+          {
+            active: true,
+            notActive: false,
+            OR: [
+              { ownedProjects: { some: { status: { notIn: ["ARCHIVED", "COMPLETED"] } } } },
+              { coOwnedProjects: { some: { status: { notIn: ["ARCHIVED", "COMPLETED"] } } } },
+            ],
+          },
+        ],
+      },
       select: { id: true, name: true, role: true },
       orderBy: { name: "asc" },
     }),

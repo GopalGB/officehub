@@ -160,7 +160,8 @@ export function projectHealth(input: { status: string; summary: ScheduleSummary;
   if (s.state === "DONE_LATE")
     return { key: "DONE_LATE", label: `Delivered ${s.lateVsTarget}d late`, tone: "neutral", rank: 8 };
   if (s.state === "DONE_ON_TIME") return { key: "DONE", label: "Delivered", tone: "good", rank: 8 };
-  if (input.status === "BLOCKED") return { key: "BLOCKED", label: "Blocked", tone: "critical", rank: 0 };
+  if (input.status === "BLOCKED")
+    return { key: "BLOCKED", label: s.overdueDays > 0 ? `Blocked · overdue ${s.overdueDays}d` : "Blocked", tone: "critical", rank: 0 };
   if (s.state === "OVERDUE") return { key: "OVERDUE", label: `Overdue ${s.overdueDays}d`, tone: "critical", rank: 1 };
   if (s.state === "SLIPPED") return { key: "DELAYED", label: `Delayed +${s.slipDays}d`, tone: "serious", rank: 2 };
   const dueIn = s.currentTarget ? daysBetween(today, s.currentTarget) : null;

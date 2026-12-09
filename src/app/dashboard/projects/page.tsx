@@ -15,6 +15,12 @@ import { formatDate } from "@/lib/utils";
 import type { Prisma, ProjectStatus } from "@prisma/client";
 
 const PAGE = 25;
+const HEALTH_FILTERS = [
+  { key: "OVERDUE", label: "Overdue" },
+  { key: "DELAYED", label: "Delayed" },
+  { key: "BLOCKED", label: "Blocked" },
+  { key: "DUE_SOON", label: "Due this week" },
+] as const;
 const FOCUS = [
   { value: "", label: "All" },
   { value: "attention", label: "Needs attention" },
@@ -26,7 +32,7 @@ const FOCUS = [
 export default async function ProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string; view?: string; focus?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; view?: string; focus?: string; health?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) return null;
@@ -34,6 +40,8 @@ export default async function ProjectsPage({
     parsedStatus = ProjectStatusEnum.safeParse(params.status);
   const view = params.view === "cards" ? "cards" : "list";
   const focus = FOCUS.some((f) => f.value === params.focus) ? (params.focus ?? "") : "";
+  // Exact health bucket, used by the Home tiles so a count and its list agree.
+  const health = HEALTH_FILTERS.find((h) => h.key === params.health);
   const pageNumber = Number(params.page),
     page = Number.isSafeInteger(pageNumber) && pageNumber > 0 ? Math.min(pageNumber, 10000) : 1;
   const q = params.q?.slice(0, 200);
@@ -55,7 +63,7 @@ export default async function ProjectsPage({
   };
   const query = (extra: Record<string, string>) =>
     `?${new URLSearchParams(
-      Object.entries({ q: q ?? "", status: params.status ?? "", view, focus, ...extra }).filter(
+      Object.entries({ q: q ?? "", status: params.status ?? "", view, focus, health: health?.key ?? "", ...extra }).filter(
         ([k, v]) => v && !(k === "view" && v === "list"),
       ),
     )}`;
@@ -66,6 +74,7 @@ export default async function ProjectsPage({
   if (view === "list") {
     const rows = (await loadSchedules(where, 500))
       .map((r) => ({ ...r, health: projectHealth({ status: r.status, summary: r.summary, today }) }))
+      .filter((r) => !health || r.health.key === health.key)
       .filter((r) =>
         focus === "attention"
           ? r.health.rank <= 3
@@ -126,8 +135,21 @@ export default async function ProjectsPage({
                     </span>
                   </td>
                   <td className="text-xs text-slate-700 md:px-4 md:py-3 md:text-right">
-                    <span className="md:hidden">Target </span>
-                    {r.summary.completedAt ? formatDate(r.summary.completedAt) : formatDate(r.summary.currentTarget)}
+                    {r.summary.completedAt ? (
+                      <>
+                        Delivered {formatDate(r.summary.completedAt)}
+                        {r.summary.currentTarget && (
+                          <span className="ml-1 text-[11px] text-slate-500 md:ml-0 md:block">
+                            target {formatDate(r.summary.currentTarget)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="md:hidden">Target </span>
+                        {formatDate(r.summary.currentTarget)}
+                      </>
+                    )}
                     {moved && !r.summary.completedAt && (
                       <span className="ml-1 text-[11px] text-slate-500 md:ml-0 md:block">was {formatDate(r.summary.baselineTarget)}</span>
                     )}
@@ -221,16 +243,31 @@ export default async function ProjectsPage({
       </div>
       {view === "list" && (
         <div className="flex flex-wrap gap-1.5" aria-label="Focus">
-          {FOCUS.map((f) => (
+          {FOCUS.map((f) => {
+            const current = !health && focus === f.value;
+            return (
+              <Link
+                key={f.value}
+                href={query({ focus: f.value, health: "", page: "" })}
+                aria-current={current ? "page" : undefined}
+                className={`rounded-full border px-3 py-1.5 text-xs ${current ? "border-brand-navy bg-brand-navy text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+              >
+                {f.label}
+              </Link>
+            );
+          })}
+          {health && (
             <Link
-              key={f.value}
-              href={query({ focus: f.value, page: "" })}
-              aria-current={focus === f.value ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-xs ${focus === f.value ? "border-brand-navy bg-brand-navy text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+              href={query({ health: "", page: "" })}
+              aria-current="page"
+              title="Clear this filter"
+              className="inline-flex items-center gap-1 rounded-full border border-brand-navy bg-brand-navy px-3 py-1.5 text-xs text-white"
             >
-              {f.label}
+              {health.label}
+              <span aria-hidden="true">×</span>
+              <span className="sr-only">(clear)</span>
             </Link>
-          ))}
+          )}
         </div>
       )}
       {body ?? (

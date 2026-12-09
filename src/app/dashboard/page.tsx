@@ -90,6 +90,16 @@ export default async function DashboardPage({
       ? { key: "OVERDUE", label: `Overdue ${-days}d`, tone: "critical", rank: 1 }
       : { key: "DUE_SOON", label: days === 0 ? "Due today" : `Due in ${days}d`, tone: "warning", rank: 3 };
   };
+  const projectContext = (target: Date | null, owner?: string) => {
+    const days = target ? daysBetween(today, target) : null;
+    return [
+      "Project",
+      owner,
+      target && `target ${formatDate(target)}${days !== null && days > 0 ? ` (in ${days}d)` : ""}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   const attention: AttentionItem[] = [
     ...projects
       .filter((p) => p.health.rank <= 3)
@@ -97,7 +107,7 @@ export default async function DashboardPage({
         key: `p-${p.id}`,
         title: p.title,
         href: `/dashboard/projects/${p.id}`,
-        context: `Project${p.summary.currentTarget ? ` · target ${formatDate(p.summary.currentTarget)}` : ""}`,
+        context: projectContext(p.summary.currentTarget),
         health: p.health,
         sort: p.health.rank * 1000 + (p.summary.currentTarget ? daysBetween(today, p.summary.currentTarget) : 0),
       })),
@@ -124,6 +134,21 @@ export default async function DashboardPage({
       };
     }),
   ].sort((a, b) => a.sort - b.sort);
+  // A manager who owns nothing still needs to see the team's worst projects
+  // here, not "All clear" under a strip of red numbers.
+  const teamHealth = team.map((p) => ({ ...p, health: projectHealth({ status: p.status, summary: p.summary, today }) }));
+  const mine = new Set(projects.map((p) => p.id));
+  const teamAttention: AttentionItem[] = teamHealth
+    .filter((p) => p.health.rank <= 2 && !mine.has(p.id))
+    .sort((a, b) => a.health.rank - b.health.rank || b.summary.overdueDays - a.summary.overdueDays || b.summary.slipDays - a.summary.slipDays)
+    .map((p) => ({
+      key: `t-${p.id}`,
+      title: p.title,
+      href: `/dashboard/projects/${p.id}`,
+      context: projectContext(p.summary.currentTarget, p.ownerName),
+      health: p.health,
+      sort: 0,
+    }));
 
   const activity = [
     ...updates.map((u) => ({
@@ -157,12 +182,13 @@ export default async function DashboardPage({
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 5);
 
-  const teamHealth = team.map((p) => projectHealth({ status: p.status, summary: p.summary, today }));
+  // Each tile opens the projects list filtered to exactly the projects it counts.
+  const countHealth = (key: string) => teamHealth.filter((p) => p.health.key === key).length;
   const strip: [number, string, string, string][] = [
-    [teamHealth.filter((h) => h.key === "OVERDUE").length, "Overdue", "/dashboard/projects/timeline?state=SLIPPED", "text-red-700"],
-    [teamHealth.filter((h) => h.key === "DELAYED").length, "Delayed", "/dashboard/projects/timeline?state=SLIPPED", "text-orange-700"],
-    [teamHealth.filter((h) => h.key === "BLOCKED").length, "Blocked", "/dashboard/projects?focus=attention", "text-red-700"],
-    [teamHealth.filter((h) => h.key === "DUE_SOON").length, "Due this week", "/dashboard/projects?focus=attention", "text-amber-700"],
+    [countHealth("OVERDUE"), "Overdue", "/dashboard/projects?health=OVERDUE", "text-red-700"],
+    [countHealth("DELAYED"), "Delayed", "/dashboard/projects?health=DELAYED", "text-orange-700"],
+    [countHealth("BLOCKED"), "Blocked", "/dashboard/projects?health=BLOCKED", "text-red-700"],
+    [countHealth("DUE_SOON"), "Due this week", "/dashboard/projects?health=DUE_SOON", "text-amber-700"],
     [openHelp, "Help requests", "/dashboard/help", "text-brand-navy"],
     [pendingIntake, "New requests", "/dashboard/requests", "text-brand-navy"],
   ];
@@ -186,38 +212,54 @@ export default async function DashboardPage({
       </header>
 
       {manager && (
-        <nav aria-label="Team health" className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 md:grid-cols-6">
-          {strip.map(([n, label, href, tone]) => (
-            <Link key={label} href={href} className="bg-white px-4 py-3 hover:bg-slate-50">
-              <span className={`block text-xl font-semibold ${n ? tone : "text-slate-300"}`}>{n}</span>
-              <span className="text-xs text-slate-500">{label}</span>
+        <section aria-labelledby="team-health" className="space-y-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="team-health" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Team
+            </h2>
+            <Link href="/dashboard/projects?focus=attention" className="text-link text-xs">
+              All projects needing attention →
             </Link>
-          ))}
-        </nav>
+          </div>
+          <nav aria-label="Team health" className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 md:grid-cols-6">
+            {strip.map(([n, label, href, tone]) => (
+              <Link key={label} href={href} className="group bg-white px-4 py-3 hover:bg-slate-50">
+                <span className={`block text-xl font-semibold ${n ? tone : "text-slate-400"}`}>{n}</span>
+                <span className="text-xs text-slate-600 group-hover:underline">{label}</span>
+              </Link>
+            ))}
+          </nav>
+        </section>
       )}
 
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           <section className="surface !p-0">
             <h2 className="section-title px-5 pt-5">Needs your attention</h2>
-            <ul className="mt-2 divide-y divide-slate-100">
-              {attention.slice(0, 12).map((item) => (
-                <li key={item.key}>
-                  <Link href={item.href} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
-                    <HealthBadge health={item.health} className="w-[7.5rem] justify-center" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-slate-900">{item.title}</span>
-                      <span className="block truncate text-xs text-slate-500">{item.context}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              {!attention.length && (
-                <li className="px-5 py-8 text-center text-sm text-slate-500">
-                  All clear. Nothing of yours is late or due this week.
-                </li>
-              )}
-            </ul>
+            <AttentionList items={attention.slice(0, 12)} />
+            {!attention.length && (
+              <p className="px-5 py-6 text-center text-sm text-slate-500">
+                {teamAttention.length
+                  ? "Nothing assigned to you is late or due this week."
+                  : "All clear. Nothing of yours is late or due this week."}
+              </p>
+            )}
+            {teamAttention.length > 0 && (
+              <>
+                <div className="flex items-baseline justify-between gap-3 border-t border-slate-100 px-5 pt-4">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Late across the team
+                  </h3>
+                  {teamAttention.length > 6 && (
+                    <Link href="/dashboard/projects?focus=attention" className="text-link text-xs">
+                      See all →
+                    </Link>
+                  )}
+                </div>
+                <AttentionList items={teamAttention.slice(0, 6)} />
+              </>
+            )}
+            <div className="pb-2" />
           </section>
 
           <section className="surface !p-0">
@@ -264,7 +306,7 @@ export default async function DashboardPage({
 
         <aside className="min-w-0 space-y-6">
           <TodayFocus viewer={session.user} />
-          <RemindersPanel userId={session.user.id} />
+          <RemindersPanel userId={session.user.id} skipReportsDue />
           <section>
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Recent activity</h2>
             <ActivityFeed items={activity} />
@@ -290,4 +332,23 @@ function firstLine(content: unknown): string {
     if (text.trim()) return text.slice(0, 140);
   }
   return "";
+}
+
+function AttentionList({ items }: { items: AttentionItem[] }) {
+  if (!items.length) return null;
+  return (
+    <ul className="mt-2 divide-y divide-slate-100">
+      {items.map((item) => (
+        <li key={item.key}>
+          <Link href={item.href} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
+            <HealthBadge health={item.health} className="min-w-[7.5rem] shrink-0 justify-center" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-slate-900">{item.title}</span>
+              <span className="block truncate text-xs text-slate-500">{item.context}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }
