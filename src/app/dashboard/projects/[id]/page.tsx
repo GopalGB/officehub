@@ -15,7 +15,7 @@ import {
 } from "@/components/project/StatusBadge";
 import { UpdateList } from "@/components/project/UpdateList";
 import { additionalDetailsSchema } from "@/lib/additional-details";
-import { deliveryRange, chronologicalStages } from "@/lib/timeline";
+import { deliveryRange, chronologicalStages, isCompletedStage } from "@/lib/timeline";
 import { ActionForm } from "@/components/ui/action-form";
 import {
   EnhancementList,
@@ -26,7 +26,6 @@ import { CommentThread } from "@/components/project/CommentThread";
 import { TagPicker } from "@/components/project/TagPicker";
 import { TaskQuickAdd } from "@/components/task/TaskQuickAdd";
 import { TaskTable } from "@/components/task/TaskTable";
-import { ProjectJourney } from "@/components/project/ProjectJourney";
 import { ProjectHistory } from "@/components/project/ProjectHistory";
 import { fiscalLabel } from "@/lib/fiscal";
 import { MembersPicker } from "@/components/project/MembersPicker";
@@ -54,6 +53,8 @@ import {
 import { formatDate, formatWallTime, timeAgo, wallNow } from "@/lib/utils";
 import { MeetingForm } from "@/components/meetings/MeetingForm";
 import { SchedulePanel } from "@/components/project/SchedulePanel";
+import { HealthBadge } from "@/components/project/HealthBadge";
+import { projectHealth } from "@/lib/schedule-metrics";
 import { loadSchedules } from "@/lib/schedule-data";
 import { HelpRequestForm } from "@/components/help/HelpRequestForm";
 import {
@@ -282,17 +283,20 @@ export default async function ProjectDetailPage({
     })),
   ];
   const chronological = chronologicalStages(stages);
-  const [scheduleRow, scheduleChanges] =
+  const [scheduleRow, scheduleChanges] = await Promise.all([
+    loadSchedules({ id }, 1).then((rows) => rows[0] ?? null),
     tab === "overview"
-      ? await Promise.all([
-          loadSchedules({ id }, 1).then((rows) => rows[0] ?? null),
-          db.scheduleChange.findMany({
-            where: { projectId: id },
-            orderBy: { createdAt: "desc" },
-            take: 100,
-          }),
-        ])
-      : [null, []];
+      ? db.scheduleChange.findMany({
+          where: { projectId: id },
+          orderBy: { createdAt: "desc" },
+          take: 100,
+        })
+      : [],
+  ]);
+  const health = scheduleRow
+    ? projectHealth({ status: project.status, summary: scheduleRow.summary })
+    : null;
+  const stagesDone = stages.filter((stage) => isCompletedStage(stage.status)).length;
   const meetingPeople = [
     ...new Map(
       [project.owner, ...(project.coOwner ? [project.coOwner] : []), ...project.members, ...members].map(
@@ -300,35 +304,53 @@ export default async function ProjectDetailPage({
       ),
     ).values(),
   ];
+  const facts: [string, React.ReactNode][] = [
+    [
+      "Type",
+      project.projectType.charAt(0) + project.projectType.slice(1).toLowerCase().replaceAll("_", " "),
+    ],
+    ["Priority", <PriorityBadge key="p" priority={project.priority} />],
+    ["Team", [project.department, project.subTeam].filter(Boolean).join(" · ") || "—"],
+    ["Brand", project.brand?.name || "—"],
+    ["Starts", formatDate(project.startDate)],
+    ["Fiscal deadline", project.targetDate ? fiscalLabel(project.targetDate, fiscalConfigs) : "Not scheduled"],
+    ["Hours saved", project.savedHours === null ? "Not estimated" : `${project.savedHours} h / week`],
+  ];
   return (
-    <div className="mx-auto min-w-0 max-w-6xl space-y-5">
-      <header className="space-y-4">
+    <div className="mx-auto min-w-0 max-w-7xl space-y-5">
+      <header className="space-y-3">
         <Link className="text-link text-sm" href="/dashboard/projects">
           ← Projects
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 basis-full flex-1 space-y-2 sm:basis-0">
-            <ProjectStatusBadge status={project.status} />
+          <div className="min-w-0 flex-1 space-y-2">
             <h1 className="page-title min-w-0 break-words">{project.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-600">
+              <ProjectStatusBadge status={project.status} />
+              {health && <HealthBadge health={health} />}
+              <span className="flex items-center gap-1.5">
+                <Avatar name={project.owner.name} className="h-6 w-6 text-[10px]" />
+                <strong className="font-medium text-slate-900">{project.owner.name}</strong>
+                {project.coOwner && <span>with {project.coOwner.name}</span>}
+              </span>
+              {project.brand && <span className="pill">{project.brand.name}</span>}
+              <span>
+                Target <strong className="font-medium text-slate-900">{formatDate(project.targetDate)}</strong>
+              </span>
+            </div>
             {project.summary && (
-              <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                {project.summary}
-              </p>
+              <p className="max-w-3xl text-sm leading-relaxed text-slate-600">{project.summary}</p>
             )}
           </div>
           <div className="flex items-center gap-2">
             {canEdit && (
               <Button asChild size="sm">
-                <Link href={`/dashboard/projects/${id}/edit`}>
-                  Edit project
-                </Link>
+                <Link href={`/dashboard/projects/${id}/edit`}>Edit project</Link>
               </Button>
             )}
             {canDelete && (
               <details className="relative">
-                <summary className="cursor-pointer rounded-lg border bg-card px-3 py-2 text-sm">
-                  More
-                </summary>
+                <summary className="cursor-pointer rounded-lg border bg-card px-3 py-2 text-sm">More</summary>
                 <div className="absolute right-0 z-20 mt-2 w-44 rounded-xl border bg-card p-2 shadow-lg">
                   <ActionForm
                     action={archiveProject.bind(null, id)}
@@ -341,20 +363,6 @@ export default async function ProjectDetailPage({
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <Avatar name={project.owner.name} className="h-6 w-6 text-[10px]" />
-            <span>
-              Owner ·{" "}
-              <strong className="text-foreground">{project.owner.name}</strong>
-            </span>
-          </span>
-          {project.coOwner && <span>Sub-owner · {project.coOwner.name}</span>}
-          {project.brand && <span className="pill">{project.brand.name}</span>}
-          <span className="rounded-lg bg-brand-tint px-3 py-1.5 text-brand-navy">
-            Target · {formatDate(project.targetDate)}
-          </span>
-        </div>
       </header>
       <nav className="flex gap-1 border-b" aria-label="Project sections">
         {[
@@ -366,31 +374,27 @@ export default async function ProjectDetailPage({
             key={value}
             href={`?tab=${value}`}
             aria-current={tab === value ? "page" : undefined}
-            className={`rounded-t-lg border-b-2 px-5 py-3 text-sm ${tab === value ? "border-brand-orange bg-brand-tint font-semibold text-brand-navy" : "border-transparent text-muted-foreground hover:bg-secondary"}`}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm ${tab === value ? "border-brand-orange font-semibold text-brand-navy" : "border-transparent text-slate-500 hover:text-brand-navy"}`}
           >
             {label}
           </Link>
         ))}
       </nav>
       {tab === "overview" && (
-        <>
-          <section className="surface min-w-0 max-w-full border-t-4 border-t-brand-orange">
-            <ProjectJourney
-              key={`${id}:${project.enhancements.length}`}
-              stages={stages}
-              fiscalConfigs={fiscalConfigs}
-              milestones={project.milestones
-                .filter((m) => m.dueDate)
-                .map((m) => ({
-                  id: m.id,
-                  title: m.title,
-                  date: m.dueDate!.toISOString(),
-                  completed: m.completed,
-                }))}
-              controls={
-                canEdit ? (
-                  <div className="space-y-3 border-t pt-4">
-                    <details className="disclosure">
+        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-5">
+            {scheduleRow && (
+              <SchedulePanel
+                row={scheduleRow}
+                changes={scheduleChanges}
+                configs={fiscalConfigs}
+                linked={project.derivedProjects}
+                milestones={project.milestones}
+                stageProgress={{ done: stagesDone, total: stages.length }}
+                controls={
+                  canEdit ? (
+                    <div className="flex flex-wrap items-start gap-3">
+                      <details className="disclosure min-w-0 flex-1">
                       <summary>Add a change</summary>
                       <div className="disclosure-body">
                         <ActionForm
@@ -402,28 +406,22 @@ export default async function ProjectDetailPage({
                         </ActionForm>
                       </div>
                     </details>
-                    <Link
-                      className="text-link inline-block text-xs"
-                      href={`/dashboard/projects/${id}/edit#timeline-dates`}
-                    >
-                      Edit timeline dates
-                    </Link>
-                  </div>
-                ) : undefined
-              }
-            />
-          </section>
-          {scheduleRow && (
-            <SchedulePanel
-              row={scheduleRow}
-              changes={scheduleChanges}
-              configs={fiscalConfigs}
-            />
-          )}
-          <section id="stage-comments" className="surface space-y-4 scroll-mt-24">
-            <div>
-              <h2 className="section-title flex items-center gap-2">Manager comments by stage<HelpTip>Feedback from managers on each delivery stage. Everyone on the project can read it.</HelpTip></h2>
-            </div>
+                      <Link
+                        className="text-link pt-3 text-xs"
+                        href={`/dashboard/projects/${id}/edit#timeline-dates`}
+                      >
+                        Edit dates
+                      </Link>
+                    </div>
+                  ) : undefined
+                }
+              />
+            )}
+            <section id="stage-comments" className="surface space-y-4 scroll-mt-24">
+              <h2 className="section-title flex items-center gap-2">
+                Manager comments
+                <HelpTip>Feedback from managers on each delivery stage. Everyone on the project can read it.</HelpTip>
+              </h2>
             {chronological.map((stage) => {
               const notes = project.stageComments.filter((c) => c.stageId === stage.id);
               if (!notes.length) return null;
@@ -451,8 +449,8 @@ export default async function ProjectDetailPage({
             {!project.stageComments.length && (
               <p className="text-sm text-muted-foreground">No manager comments yet.</p>
             )}
-            {isManagerOrAbove(session.user.role) && (
-              <details className="disclosure" open={!project.stageComments.length}>
+              {isManagerOrAbove(session.user.role) && (
+              <details className="disclosure">
                 <summary>Add a manager comment</summary>
                 <div className="disclosure-body">
                   <ActionForm action={addStageComment.bind(null, id)} label="Add comment" successMessage="Comment added." className="space-y-3">
@@ -474,139 +472,20 @@ export default async function ProjectDetailPage({
                 </div>
               </details>
             )}
-          </section>
-          <section id="meetings" className="surface space-y-4 scroll-mt-24">
-            <h2 className="section-title">Meetings</h2>
-            <ul className="space-y-2">
-              {project.meetings.map((m) => (
-                <li key={m.id} className={`rounded-lg border p-3 text-sm ${m.startsAt < wallNow() ? "opacity-70" : ""}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-medium">
-                        {m.title}
-                        {m.kind === "ADHOC" && <span className="pill ml-2">Ad-hoc</span>}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatWallTime(m.startsAt)} · {m.attendees.map((a) => a.name).join(", ")}
-                      </p>
-                      {m.notes && <p className="mt-1 whitespace-pre-wrap text-xs">{m.notes}</p>}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {m.link && (
-                        <a className="text-link text-xs" href={m.link} target="_blank" rel="noreferrer">
-                          Join
-                        </a>
-                      )}
-                      {(m.organizerId === session.user.id || isManagerOrAbove(session.user.role)) && (
-                        <ActionForm action={deleteMeeting.bind(null, m.id)} label="Remove" className="" />
-                      )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-              {!project.meetings.length && (
-                <li className="text-sm text-muted-foreground">No meetings in the last two weeks or coming up.</li>
-              )}
-            </ul>
-            {canEdit && (
-              <div className="grid gap-3 md:grid-cols-2">
-                {project.coOwner && (
-                  <details className="disclosure">
-                    <summary>Ad-hoc meeting with {project.coOwner.name}</summary>
-                    <div className="disclosure-body">
-                      <MeetingForm
-                        people={meetingPeople}
-                        projectId={id}
-                        kind="ADHOC"
-                        title={`Quick sync: ${project.title}`.slice(0, 160)}
-                        attendeeIds={[project.ownerId, project.coOwner.id]}
-                        label="Save ad-hoc meeting"
-                      />
-                    </div>
-                  </details>
+            </section>
+            <details className="disclosure" open={requestedTab === "details"}>
+              <summary>Description and details</summary>
+              <div className="disclosure-body">
+                {additionalDetails.length > 0 && (
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    {additionalDetails.map((field) => (
+                      <div key={field.label} className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">{field.label}</dt>
+                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{field.value || "—"}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 )}
-                <details className="disclosure">
-                  <summary>Schedule a meeting</summary>
-                  <div className="disclosure-body">
-                    <MeetingForm
-                      people={meetingPeople}
-                      projectId={id}
-                      title={`${project.title} sync`.slice(0, 160)}
-                      attendeeIds={[project.ownerId, ...(project.coOwnerId ? [project.coOwnerId] : []), ...memberIds]}
-                    />
-                  </div>
-                </details>
-              </div>
-            )}
-          </section>
-          <section id="project-team" className="surface space-y-3 scroll-mt-24">
-            <h2 className="section-title">Project team</h2>
-            <MembersPicker
-              projectId={id}
-              ownerName={project.owner.name}
-              allUsers={members.filter(
-                (person) => person.id !== project.ownerId,
-              )}
-              selectedIds={memberIds}
-              existingMembers={project.members.filter(
-                (person) => person.id !== project.ownerId,
-              )}
-              canEdit={
-                project.ownerId === session.user.id ||
-                isManagerOrAbove(session.user.role)
-              }
-            />
-          </section>
-          <details className="disclosure" open={requestedTab === "details"}>
-            <summary>Project details</summary>
-            <div className="disclosure-body">
-              <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  [
-                    "Type",
-                    project.projectType.toLowerCase().replaceAll("_", " "),
-                  ],
-                  ["Starts", formatDate(project.startDate)],
-                  ["Completed", formatDate(project.actualEndDate)],
-                  [
-                    "Fiscal deadline",
-                    project.targetDate
-                      ? fiscalLabel(project.targetDate, fiscalConfigs)
-                      : "Not scheduled",
-                  ],
-                  [
-                    "Expected time saved",
-                    project.savedHours === null
-                      ? "Not estimated"
-                      : `${project.savedHours} hours / week`,
-                  ],
-                  ["Brand", project.brand?.name || "—"],
-                  ["Team", project.department || "—"],
-                  ["Sub-team", project.subTeam || "—"],
-                  ["Version", String(project.version)],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="mt-1 break-words text-sm">{value}</dd>
-                  </div>
-                ))}
-                <div>
-                  <dt className="text-xs text-muted-foreground">Priority</dt>
-                  <dd className="mt-1">
-                    <PriorityBadge priority={project.priority} />
-                  </dd>
-                </div>
-                {additionalDetails.map((field) => (
-                  <div key={field.label} className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">
-                      {field.label}
-                    </dt>
-                    <dd className="mt-1 whitespace-pre-wrap break-words text-sm">
-                      {field.value || "—"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
               {source && (
                 <p className="text-sm">
                   Continues / enhances{" "}
@@ -647,9 +526,105 @@ export default async function ProjectDetailPage({
               <p className="text-xs text-muted-foreground">
                 Updated {timeAgo(project.updatedAt)}
               </p>
-            </div>
-          </details>
-        </>
+              </div>
+            </details>
+          </div>
+          <aside className="min-w-0 space-y-5">
+            <section id="project-team" className="surface space-y-3 scroll-mt-24">
+              <h2 className="section-title">Team</h2>
+            <MembersPicker
+              projectId={id}
+              ownerName={project.owner.name}
+              allUsers={members.filter(
+                (person) => person.id !== project.ownerId,
+              )}
+              selectedIds={memberIds}
+              existingMembers={project.members.filter(
+                (person) => person.id !== project.ownerId,
+              )}
+              canEdit={
+                project.ownerId === session.user.id ||
+                isManagerOrAbove(session.user.role)
+              }
+            />
+            </section>
+            <section id="meetings" className="surface space-y-3 scroll-mt-24">
+              <h2 className="section-title">Meetings</h2>
+            <ul className="space-y-2">
+              {project.meetings.map((m) => (
+                <li key={m.id} className={`rounded-lg border p-3 text-sm ${m.startsAt < wallNow() ? "opacity-70" : ""}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium">
+                        {m.title}
+                        {m.kind === "ADHOC" && <span className="pill ml-2">Ad-hoc</span>}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatWallTime(m.startsAt)} · {m.attendees.map((a) => a.name).join(", ")}
+                      </p>
+                      {m.notes && <p className="mt-1 whitespace-pre-wrap text-xs">{m.notes}</p>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {m.link && (
+                        <a className="text-link text-xs" href={m.link} target="_blank" rel="noreferrer">
+                          Join
+                        </a>
+                      )}
+                      {(m.organizerId === session.user.id || isManagerOrAbove(session.user.role)) && (
+                        <ActionForm action={deleteMeeting.bind(null, m.id)} label="Remove" className="" />
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+              {!project.meetings.length && (
+                <li className="text-sm text-muted-foreground">No meetings in the last two weeks or coming up.</li>
+              )}
+            </ul>
+            {canEdit && (
+              <div className="grid gap-2">
+                {project.coOwner && (
+                  <details className="disclosure">
+                    <summary>Ad-hoc meeting with {project.coOwner.name}</summary>
+                    <div className="disclosure-body">
+                      <MeetingForm
+                        people={meetingPeople}
+                        projectId={id}
+                        kind="ADHOC"
+                        title={`Quick sync: ${project.title}`.slice(0, 160)}
+                        attendeeIds={[project.ownerId, project.coOwner.id]}
+                        label="Save ad-hoc meeting"
+                      />
+                    </div>
+                  </details>
+                )}
+                <details className="disclosure">
+                  <summary>Schedule a meeting</summary>
+                  <div className="disclosure-body">
+                    <MeetingForm
+                      people={meetingPeople}
+                      projectId={id}
+                      title={`${project.title} sync`.slice(0, 160)}
+                      attendeeIds={[project.ownerId, ...(project.coOwnerId ? [project.coOwnerId] : []), ...memberIds]}
+                    />
+                  </div>
+                </details>
+              </div>
+            )}
+            </section>
+            <section className="surface">
+              <h2 className="section-title">About</h2>
+              <dl className="mt-3 space-y-2.5 text-sm">
+                {facts.map(([label, value]) => (
+                  <div key={label} className="flex items-start justify-between gap-3">
+                    <dt className="text-slate-500">{label}</dt>
+                    <dd className="text-right text-slate-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </aside>
+        </div>
       )}
       {tab === "work" && (
         <>

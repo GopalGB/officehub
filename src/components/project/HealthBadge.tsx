@@ -1,4 +1,12 @@
-import { AlertTriangle, CheckCircle2, CircleDashed, Clock, OctagonX, PauseCircle, Archive } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleDashed,
+  Clock,
+  OctagonX,
+  PauseCircle,
+  Archive,
+} from "lucide-react";
 import type { Health, HealthTone } from "@/lib/schedule-metrics";
 
 // Status palette steps; colour is always paired with an icon and a label.
@@ -23,7 +31,13 @@ const ICON: Record<string, typeof Clock> = {
   ARCHIVED: Archive,
 };
 
-export function HealthBadge({ health, className = "" }: { health: Health; className?: string }) {
+export function HealthBadge({
+  health,
+  className = "",
+}: {
+  health: Health;
+  className?: string;
+}) {
   const Icon = ICON[health.key] ?? Clock;
   return (
     <span
