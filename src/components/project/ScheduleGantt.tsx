@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, CircleDashed, ArrowLeftCircle } from "lucide-react";
 
-export type GanttState = "UNSCHEDULED" | "ON_PLAN" | "SLIPPED" | "PULLED_IN" | "DONE_ON_TIME" | "DONE_LATE";
+export type GanttState = "UNSCHEDULED" | "ON_PLAN" | "SLIPPED" | "PULLED_IN" | "OVERDUE" | "DONE_ON_TIME" | "DONE_LATE";
 
 export type GanttRow = {
   id: string;
@@ -27,6 +27,7 @@ const STATE_STYLE: Record<GanttState, { bar: string; Icon: typeof Clock }> = {
   ON_PLAN: { bar: "#0084D4", Icon: Clock },
   PULLED_IN: { bar: "#0084D4", Icon: ArrowLeftCircle },
   SLIPPED: { bar: "#f18a59", Icon: AlertTriangle },
+  OVERDUE: { bar: "#dc3c3d", Icon: AlertTriangle },
   DONE_ON_TIME: { bar: "#0aac23", Icon: CheckCircle2 },
   DONE_LATE: { bar: "#dc3c3d", Icon: AlertTriangle },
   UNSCHEDULED: { bar: "#c2c2c2", Icon: CircleDashed },
@@ -154,7 +155,10 @@ export function ScheduleGantt({
                     // Delayed work: the original plan in blue, the extra time beyond
                     // the original target in the delay colour, so growth is visible.
                     const base = row.baseline ? pos(row.baseline) : -1;
-                    const split = (row.state === "SLIPPED" || row.state === "DONE_LATE") && base > left && base < right;
+                    const split = (row.state === "SLIPPED" || row.state === "DONE_LATE" || row.state === "OVERDUE") && base > left && base < right;
+                    // Overdue work keeps its plan colours; the red stripe after it shows the overrun.
+                    const planned = row.state === "OVERDUE" ? STATE_STYLE.ON_PLAN.bar : style.bar;
+                    const delay = row.state === "OVERDUE" ? STATE_STYLE.SLIPPED.bar : style.bar;
                     return split ? (
                       <>
                         <span
@@ -165,14 +169,14 @@ export function ScheduleGantt({
                         <span
                           aria-hidden="true"
                           className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-r"
-                          style={{ left: `calc(${base}% + 2px)`, width: `calc(${right - base}% - 2px)`, background: style.bar }}
+                          style={{ left: `calc(${base}% + 2px)`, width: `calc(${right - base}% - 2px)`, background: delay }}
                         />
                       </>
                     ) : (
                       <span
                         aria-hidden="true"
                         className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded"
-                        style={{ left: `${left}%`, width: `${Math.max(width, 0.6)}%`, background: style.bar }}
+                        style={{ left: `${left}%`, width: `${Math.max(width, 0.6)}%`, background: planned }}
                       />
                     );
                   })()}
@@ -181,6 +185,18 @@ export function ScheduleGantt({
                       aria-hidden="true"
                       className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] ring-2 ring-white"
                       style={{ left: `${right}%`, background: style.bar }}
+                    />
+                  )}
+                  {row.state === "OVERDUE" && row.end && !invalid && pos(today) > right && (
+                    // Time past the target while still open: a red stripe up to today.
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-r"
+                      style={{
+                        left: `calc(${right}% + 2px)`,
+                        width: `calc(${pos(today) - right}% - 2px)`,
+                        backgroundImage: "repeating-linear-gradient(45deg, #dc3c3d 0 3px, transparent 3px 6px)",
+                      }}
                     />
                   )}
                   {showBaseline && (
@@ -208,7 +224,7 @@ export function ScheduleGantt({
           )}
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
-          {(["ON_PLAN", "SLIPPED", "DONE_ON_TIME", "DONE_LATE"] as const).map((s) => {
+          {(["ON_PLAN", "SLIPPED", "OVERDUE", "DONE_ON_TIME", "DONE_LATE"] as const).map((s) => {
             const { bar, Icon } = STATE_STYLE[s];
             return (
               <span key={s} className="inline-flex items-center gap-1">
@@ -218,6 +234,8 @@ export function ScheduleGantt({
                   ? "Original plan / on plan"
                   : s === "SLIPPED"
                     ? "Delay beyond original target"
+                    : s === "OVERDUE"
+                      ? "Overdue (target passed)"
                     : s === "DONE_ON_TIME"
                       ? "Delivered on time"
                       : "Delivered late (delay)"}

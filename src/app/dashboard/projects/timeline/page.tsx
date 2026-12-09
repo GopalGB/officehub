@@ -15,7 +15,7 @@ import { AutoSubmitSelect } from "@/components/ui/auto-submit-select";
 
 const STATE_FILTERS = [
   { value: "ALL", label: "All schedules" },
-  { value: "SLIPPED", label: "Delayed only" },
+  { value: "SLIPPED", label: "Late (overdue or delayed)" },
   { value: "ACTIVE", label: "Not yet delivered" },
   { value: "DONE", label: "Delivered" },
   { value: "EXTENDED", label: "Extended by enhancements" },
@@ -52,17 +52,18 @@ export default async function ProjectTimelinePage({
   ]);
   const filtered = rows.filter((r) => {
     const s = r.summary.state;
-    if (state === "SLIPPED") return s === "SLIPPED" || s === "DONE_LATE";
+    if (state === "SLIPPED") return s === "SLIPPED" || s === "OVERDUE" || s === "DONE_LATE";
     if (state === "ACTIVE") return !s.startsWith("DONE");
     if (state === "DONE") return s.startsWith("DONE");
     if (state === "EXTENDED") return r.summary.enhancementExtensionDays > 0;
     return true;
   });
   // Delayed first, then by target date, so problems are at the top.
-  const rank = { SLIPPED: 0, DONE_LATE: 1, ON_PLAN: 2, PULLED_IN: 3, DONE_ON_TIME: 4, UNSCHEDULED: 5 } as const;
+  const rank = { OVERDUE: 0, SLIPPED: 1, DONE_LATE: 2, ON_PLAN: 3, PULLED_IN: 4, DONE_ON_TIME: 5, UNSCHEDULED: 6 } as const;
   filtered.sort(
     (a, b) =>
       rank[a.summary.state] - rank[b.summary.state] ||
+      b.summary.overdueDays - a.summary.overdueDays ||
       b.summary.slipDays - a.summary.slipDays ||
       (a.summary.currentTarget?.getTime() ?? Infinity) - (b.summary.currentTarget?.getTime() ?? Infinity),
   );
@@ -71,11 +72,12 @@ export default async function ProjectTimelinePage({
   const range = ganttRange(gantt, today, configs);
 
   const scheduled = filtered.filter((r) => r.summary.state !== "UNSCHEDULED");
-  const delayed = filtered.filter((r) => r.summary.state === "SLIPPED");
+  const delayed = filtered.filter((r) => r.summary.state === "SLIPPED" || r.summary.state === "OVERDUE");
   const delivered = filtered.filter((r) => r.summary.state.startsWith("DONE"));
   const onTime = delivered.filter((r) => r.summary.state === "DONE_ON_TIME");
   const extended = filtered.filter((r) => r.summary.enhancementExtensionDays > 0);
-  const avgSlip = delayed.length ? Math.round(delayed.reduce((s, r) => s + r.summary.slipDays, 0) / delayed.length) : 0;
+  const slipped = delayed.filter((r) => r.summary.slipDays > 0);
+  const avgSlip = slipped.length ? Math.round(slipped.reduce((s, r) => s + r.summary.slipDays, 0) / slipped.length) : 0;
   const reasonTotals = new Map<string | null, number>();
   for (const r of filtered) for (const x of r.reasons) reasonTotals.set(x.reason, (reasonTotals.get(x.reason) ?? 0) + x.count);
   const reasons = [...reasonTotals.entries()].sort((a, b) => b[1] - a[1]);
@@ -137,7 +139,13 @@ export default async function ProjectTimelinePage({
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Schedule summary">
         {[
           [String(scheduled.length), "Projects with a target"],
-          [String(delayed.length), "Delayed now", delayed.length ? `avg +${avgSlip} days vs original` : ""],
+          [
+            String(delayed.length),
+            "Late now",
+            delayed.length
+              ? `${delayed.filter((r) => r.summary.state === "OVERDUE").length} overdue · ${delayed.filter((r) => r.summary.state === "SLIPPED").length} delayed${avgSlip ? ` (avg +${avgSlip}d)` : ""}`
+              : "",
+          ],
           [delivered.length ? `${Math.round((onTime.length / delivered.length) * 100)}%` : "—", "Delivered on time", `${onTime.length} of ${delivered.length}`],
           [String(extended.length), "Extended by enhancements"],
           [String(reasons.reduce((s, [, n]) => s + n, 0)), "Target date changes"],
@@ -176,7 +184,7 @@ export default async function ProjectTimelinePage({
           </ul>
           {state !== "SLIPPED" && delayed.length > 0 && (
             <Link className="text-link mt-4 inline-block text-xs" href={`?${keep({ state: "SLIPPED" })}`}>
-              Show delayed projects only →
+              Show late projects only →
             </Link>
           )}
         </aside>
