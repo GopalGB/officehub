@@ -21,7 +21,7 @@ export function toGanttRow(row: ScheduleRow): GanttRow {
     baseline: dayKey(s.baselineTarget),
     extensionEnd: dayKey(extension),
     state: s.state,
-    stateLabel: STATE_LABEL[s.state],
+    stateLabel: s.state === "OVERDUE" ? `Overdue ${s.overdueDays}d` : STATE_LABEL[s.state],
     slipDays: s.slipDays,
     extensionDays: s.enhancementExtensionDays,
     reschedules: s.reschedules,

@@ -1,5 +1,6 @@
 import { createMeeting } from "@/app/dashboard/actions";
 import { ActionForm } from "@/components/ui/action-form";
+import { MeetingTimeFields } from "@/components/meetings/MeetingTimeFields";
 import { wallTimeInput, wallNow } from "@/lib/utils";
 
 export function MeetingForm({
@@ -47,16 +48,7 @@ export function MeetingForm({
         Title
         <input name="title" required minLength={2} maxLength={160} defaultValue={title} placeholder="e.g. Weekly sync" />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="field">
-          Starts
-          <input name="startsAt" type="datetime-local" required defaultValue={wallTimeInput(start)} />
-        </label>
-        <label className="field">
-          Ends (optional)
-          <input name="endsAt" type="datetime-local" defaultValue={wallTimeInput(end)} />
-        </label>
-      </div>
+      <MeetingTimeFields defaultStart={wallTimeInput(start)} defaultEnd={wallTimeInput(end)} />
       <label className="field">
         Teams / meeting link (optional)
         <input name="link" type="url" maxLength={2000} placeholder="https://teams.microsoft.com/…" />

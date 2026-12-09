@@ -395,17 +395,17 @@ export default async function ProjectDetailPage({
                   canEdit ? (
                     <div className="flex flex-wrap items-start gap-3">
                       <details className="disclosure min-w-0 flex-1">
-                      <summary>Add a change</summary>
-                      <div className="disclosure-body">
-                        <ActionForm
-                          action={addEnhancement.bind(null, id)}
-                          label="Add change"
-                          successMessage="Change added to the project timeline."
-                        >
-                          <EnhancementFields />
-                        </ActionForm>
-                      </div>
-                    </details>
+                        <summary>Add a change</summary>
+                        <div className="disclosure-body">
+                          <ActionForm
+                            action={addEnhancement.bind(null, id)}
+                            label="Add change"
+                            successMessage="Change added to the project timeline."
+                          >
+                            <EnhancementFields />
+                          </ActionForm>
+                        </div>
+                      </details>
                       <Link
                         className="text-link pt-3 text-xs"
                         href={`/dashboard/projects/${id}/edit#timeline-dates`}

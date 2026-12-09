@@ -26,7 +26,7 @@ const statusTone = (status: string) =>
           ? tone.waiting
           : tone.neutral;
 
-const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
+export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   PLANNING: "Planning",
   IN_PROGRESS: "In Progress",
   BLOCKED: "Blocked",

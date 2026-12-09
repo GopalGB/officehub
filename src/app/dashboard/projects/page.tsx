@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { projectAccessWhere, isManagerOrAbove } from "@/lib/rbac";
 import { ProjectStatusEnum } from "@/lib/validation";
 import { ProjectCard } from "@/components/project/ProjectCard";
-import { ProjectStatusBadge } from "@/components/project/StatusBadge";
+import { PROJECT_STATUS_LABEL } from "@/components/project/StatusBadge";
 import { HealthBadge } from "@/components/project/HealthBadge";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
@@ -99,8 +99,8 @@ export default async function ProjectsPage({
             {shown.map((r) => {
               const moved = r.summary.slipDays !== 0 && r.summary.baselineTarget;
               return (
-                <tr key={r.id} className="group flex flex-col gap-1.5 px-4 py-3 hover:bg-slate-50 md:table-row md:p-0">
-                  <td className="min-w-0 md:px-4 md:py-3">
+                <tr key={r.id} className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-slate-50 md:table-row md:p-0">
+                  <td className="w-full min-w-0 md:w-auto md:px-4 md:py-3">
                     <Link
                       href={`/dashboard/projects/${r.id}`}
                       className="font-medium text-slate-900 group-hover:underline"
@@ -116,8 +116,8 @@ export default async function ProjectsPage({
                   <td className="md:px-3 md:py-3">
                     <HealthBadge health={r.health} />
                   </td>
-                  <td className="hidden md:table-cell md:px-3 md:py-3">
-                    <ProjectStatusBadge status={r.status as ProjectStatus} />
+                  <td className="hidden text-xs text-slate-600 md:table-cell md:px-3 md:py-3">
+                    {PROJECT_STATUS_LABEL[r.status as ProjectStatus]}
                   </td>
                   <td className="md:px-3 md:py-3">
                     <span className="inline-flex items-center gap-2 text-xs text-slate-700">
@@ -129,7 +129,7 @@ export default async function ProjectsPage({
                     <span className="md:hidden">Target </span>
                     {r.summary.completedAt ? formatDate(r.summary.completedAt) : formatDate(r.summary.currentTarget)}
                     {moved && !r.summary.completedAt && (
-                      <span className="block text-[11px] text-slate-500">was {formatDate(r.summary.baselineTarget)}</span>
+                      <span className="ml-1 text-[11px] text-slate-500 md:ml-0 md:block">was {formatDate(r.summary.baselineTarget)}</span>
                     )}
                   </td>
                 </tr>
@@ -190,7 +190,7 @@ export default async function ProjectsPage({
           <Link href="/dashboard/board">Board</Link>
           <Link href="/dashboard/projects/timeline">Timeline</Link>
         </nav>
-        <form className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2" role="search">
+        <form className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1 sm:justify-end" role="search">
           {view === "cards" && <input type="hidden" name="view" value="cards" />}
           {focus && <input type="hidden" name="focus" value={focus} />}
           <input
@@ -205,9 +205,9 @@ export default async function ProjectsPage({
             name="status"
             aria-label="Status"
             defaultValue={parsedStatus.success ? parsedStatus.data : ""}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm"
+            className="h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-sm"
           >
-            <option value="">Active projects</option>
+            <option value="">Any status</option>
             {ProjectStatusEnum.options.map((s) => (
               <option key={s} value={s}>
                 {s.charAt(0) + s.slice(1).toLowerCase().replaceAll("_", " ")}

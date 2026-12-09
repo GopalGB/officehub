@@ -139,7 +139,7 @@ export default async function ProjectTimelinePage({
 
       <nav
         aria-label="Schedule summary"
-        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-3 lg:grid-cols-5"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 lg:grid-cols-5"
       >
         {(
           [
@@ -161,18 +161,18 @@ export default async function ProjectTimelinePage({
             [String(extended.length), "Extended by enhancements", "EXTENDED", ""],
             [String(reasons.reduce((s, [, n]) => s + n, 0)), "Date changes", "ALL", ""],
           ] as const
-        ).map(([value, label, filter, note]) => (
+        ).map(([value, label, filter, note], i) => (
           <Link
             key={label}
             href={`?${keep({ state: filter })}`}
             aria-current={state === filter && filter !== "ALL" ? "true" : undefined}
-            className={`bg-white px-4 py-3 hover:bg-slate-50 ${state === filter && filter !== "ALL" ? "ring-2 ring-inset ring-[#DD6328]" : ""}`}
+            className={`bg-white px-4 py-3 hover:bg-slate-50 ${i === 4 ? "col-span-2 lg:col-span-1" : ""} ${state === filter && filter !== "ALL" ? "ring-2 ring-inset ring-[#DD6328]" : ""}`}
           >
             <span className={`block text-xl font-semibold ${label === "Late now" && delayed.length ? "text-red-700" : "text-slate-900"}`}>
               {value}
             </span>
             <span className="block text-xs text-slate-600">{label}</span>
-            {note && <span className="block truncate text-[11px] text-slate-500">{note}</span>}
+            {note && <span className="block text-[11px] text-slate-500">{note}</span>}
           </Link>
         ))}
       </nav>

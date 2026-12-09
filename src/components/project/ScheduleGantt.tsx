@@ -95,11 +95,11 @@ export function ScheduleGantt({
         onMouseLeave={() => setHover(null)}
       >
         <div
-          className="min-w-[680px]"
-          style={{ ["--label" as string]: `${labelWidth}px` }}
+          className="min-w-[calc(var(--label)+460px)]"
+          style={{ ["--label" as string]: `min(${labelWidth}px, 40vw)` }}
         >
           <div className="grid grid-cols-[var(--label)_1fr] border-b border-slate-200 pb-1 text-[10px] text-slate-500">
-            <span className="px-2">Project</span>
+            <span className="sticky left-0 z-20 bg-white px-2">Project</span>
             <div className="relative h-4">
               {ticks.map((t) => (
                 <span
@@ -132,9 +132,9 @@ export function ScheduleGantt({
               return (
                 <li
                   key={row.id}
-                  className="grid grid-cols-[var(--label)_1fr] items-center border-b border-slate-100 hover:bg-slate-50"
+                  className="group grid grid-cols-[var(--label)_1fr] items-center border-b border-slate-100 hover:bg-slate-50"
                 >
-                  <div className="min-w-0 px-2 py-1.5">
+                  <div className="sticky left-0 z-20 min-w-0 bg-white px-2 py-1.5 group-hover:bg-slate-50">
                     {row.href ? (
                       <Link
                         href={row.href}
@@ -306,7 +306,7 @@ export function ScheduleGantt({
             {todayPos > 0 && todayPos < 100 && (
               <li
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 grid grid-cols-[var(--label)_1fr]"
+                className="pointer-events-none absolute inset-y-0 z-10 grid grid-cols-[var(--label)_1fr]"
                 style={{ left: 0, right: 0 }}
               >
                 <span />
