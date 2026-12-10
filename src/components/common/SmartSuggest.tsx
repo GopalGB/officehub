@@ -1,4 +1,5 @@
 "use client";
+import { HelpTip } from "@/components/ui/help-tip";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { suggestForDraft } from "@/app/dashboard/actions";
@@ -70,6 +71,7 @@ export function SmartSuggest({ kind, excludeId }: { kind: "project" | "report"; 
         <div className="space-y-2 rounded-lg border border-brand-blue/30 bg-blue-50/60 p-3 text-xs text-brand-navy">
           <p className="flex items-center gap-1.5 font-semibold">
             <Sparkles className="h-3.5 w-3.5" /> Suggestions from similar past work
+            <HelpTip>Word-similarity matching on this server. Nothing is filled in until you click.</HelpTip>
           </p>
           <div className="flex flex-wrap gap-2">
             {data.hoursSaved && (
@@ -123,9 +125,6 @@ export function SmartSuggest({ kind, excludeId }: { kind: "project" | "report"; 
               </ul>
             </div>
           )}
-          <p className="text-[10px] text-muted-foreground">
-            Word-similarity matching on this server. Nothing is filled in until you click.
-          </p>
         </div>
       )}
     </div>

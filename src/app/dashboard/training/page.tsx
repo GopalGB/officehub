@@ -1,4 +1,5 @@
 import { auth } from "../../../../auth";
+import { HelpTip } from "@/components/ui/help-tip";
 import { db } from "@/lib/db";
 import { isManagerOrAbove } from "@/lib/rbac";
 import { createTraining, deleteTraining } from "@/app/dashboard/actions";
@@ -44,9 +45,7 @@ export default async function TrainingPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="eyebrow">Resources / Training</p>
-        <h1 className="page-title">Training</h1>
-        <p className="page-subtitle">Upcoming sessions and a library of recordings, decks and how-to links.</p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Training<HelpTip label="About this page">Upcoming sessions and a library of recordings, decks and how-to links.</HelpTip></h1>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">

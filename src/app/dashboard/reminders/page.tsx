@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { reminderFeed } from "@/lib/reminder-feed";
 import { createReminder, completeReminder, deleteReminder } from "@/app/dashboard/actions";
@@ -15,11 +16,7 @@ export default async function RemindersPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="eyebrow">Home / Reminders</p>
-        <h1 className="page-title">Reminders</h1>
-        <p className="page-subtitle">
-          Your own reminders, reports assigned to you with a deadline, and passwords that expire soon.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Reminders<HelpTip label="About this page">Your own reminders, reports assigned to you with a deadline, and passwords that expire soon.</HelpTip></h1>
       </header>
       <section className="surface">
         <h2 className="section-title">Add a reminder</h2>

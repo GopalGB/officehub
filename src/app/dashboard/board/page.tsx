@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import type { ProjectStatus } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { auth } from "../../../../auth";
@@ -79,10 +80,7 @@ export default async function BoardPage({
     <div className="min-w-0 max-w-full space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title">Projects</h1>
-          <p className="text-sm text-slate-500">
-            Move work forward. Open a project to see its timeline.
-          </p>
+          <h1 className="page-title flex flex-wrap items-center gap-2">Projects<HelpTip label="About this page">Move work forward. Open a project to see its timeline.</HelpTip></h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isManagerOrAbove(session.user.role) && (
@@ -122,19 +120,18 @@ export default async function BoardPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="view-switch" aria-label="Project views">
-          <Link href="/dashboard/projects">Cards</Link>
+          <Link href="/dashboard/projects">List</Link>
+          <Link href="/dashboard/projects?view=cards">Cards</Link>
           <Link href="/dashboard/board" aria-current="page">
             Board
           </Link>
           <Link href="/dashboard/projects/timeline">Timeline</Link>
         </nav>
-        <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">How to move a project</summary>
-          <p className="mt-2 max-w-lg">
-            Drag a card’s move handle. With a keyboard, focus the handle, press
-            Space to grab, use arrows to move, and Space to drop. Esc cancels.
-          </p>
-        </details>
+        <HelpTip label="How to use the board">
+          Drag a card’s move handle to change its status. Keyboard: focus the handle, Space to grab, arrows to move,
+          Space to drop, Esc to cancel. Shows up to 500 projects; members see projects they own, sub-own or joined.
+          Archived projects are hidden.
+        </HelpTip>
       </div>
       <ProjectBoardClient
         columns={COLUMNS}
@@ -151,11 +148,6 @@ export default async function BoardPage({
         viewerId={session.user.id}
         canEditByOwner={isManagerOrAbove(session.user.role)}
       />
-      <p className="text-xs text-neutral-400">
-        The board and CSV show up to 500 matching projects. Managers can switch
-        to all team work; members see projects they own, sub-own, or have
-        joined. Archived projects are excluded.
-      </p>
     </div>
   );
 }

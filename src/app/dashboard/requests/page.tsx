@@ -1,4 +1,5 @@
 import { shareOrigin } from "@/lib/origin";
+import { HelpTip } from "@/components/ui/help-tip";
 import { assignablePeopleWhere } from "@/lib/project-people";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -104,14 +105,9 @@ export default async function RequestsPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="eyebrow">Management / Intake</p>
-        <h1 className="page-title">
-          Request intake <span className="ml-2 pill">{pending} pending</span>
-        </h1>
-        <p className="page-subtitle">
-          Collect project requests through a form, review effort and savings,
-          then assign ownership.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">
+          Request intake <span className="ml-2 pill">{pending} pending</span><HelpTip label="About this page">Collect project requests through a form, review effort and savings,
+          then assign ownership.</HelpTip></h1>
       </header>
       <details className="surface">
         <summary className="cursor-pointer text-sm font-semibold">
@@ -150,10 +146,9 @@ export default async function RequestsPage({
                 <option value="90">90 days</option>
               </select>
             </label>
-            <p className="text-xs text-muted-foreground">
-              Anyone holding a valid link can submit a request without an
-              account. They cannot view the workspace or the request pool. Share
-              the link with its intended recipients.
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              Who can use a link?
+              <HelpTip>Anyone with a valid link can submit a request without an account. They cannot see the workspace or other requests.</HelpTip>
             </p>
           </ActionForm>
           <div className="space-y-4">
@@ -208,10 +203,6 @@ export default async function RequestsPage({
           <article className="surface" key={request.id}>
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="eyebrow">
-                  {request.projectType.replaceAll("_", " ")} /{" "}
-                  {request.priority} priority
-                </p>
                 <h2 className="text-lg font-semibold">{request.title}</h2>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {request.submitterName} · {request.submitterEmail} ·{" "}

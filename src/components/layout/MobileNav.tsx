@@ -87,6 +87,13 @@ export function MobileNav({ role }: { role: Role }) {
                 </div>
               ))}
             </nav>
+            <Link
+              href="/dashboard/feedback"
+              onClick={() => setOpen(false)}
+              className="mt-auto px-3 pt-4 text-xs font-medium text-brand-navy hover:underline"
+            >
+              Send feedback
+            </Link>
           </aside>
         </div>
       )}

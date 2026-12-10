@@ -1,10 +1,13 @@
 import type { GanttRow } from "@/components/project/ScheduleGantt";
 import type { ScheduleRow } from "@/lib/schedule-data";
-import { STATE_LABEL, reasonLabel, dayKey } from "@/lib/schedule-metrics";
+import { projectHealth, reasonLabel, dayKey } from "@/lib/schedule-metrics";
 import { fiscalWeeks, FISCAL_MONTH_NAMES, addDays, type FiscalConfig } from "@/lib/fiscal";
 
-export function toGanttRow(row: ScheduleRow): GanttRow {
+/** One chart row per project. The row text is the shared health label, so the
+ * chart, the list and the project page never describe a project differently. */
+export function toGanttRow(row: ScheduleRow, today?: Date): GanttRow {
   const s = row.summary;
+  const health = projectHealth({ status: row.status, summary: s, today });
   const end = s.completedAt ?? s.currentTarget;
   const extension = s.enhancementExtensionDays > 0 ? s.deliveryWithEnhancements : null;
   const reasons = row.reasons
@@ -21,7 +24,7 @@ export function toGanttRow(row: ScheduleRow): GanttRow {
     baseline: dayKey(s.baselineTarget),
     extensionEnd: dayKey(extension),
     state: s.state,
-    stateLabel: STATE_LABEL[s.state],
+    stateLabel: s.state === "PULLED_IN" ? `${health.label} · ${-s.slipDays}d early` : health.label,
     slipDays: s.slipDays,
     extensionDays: s.enhancementExtensionDays,
     reschedules: s.reschedules,

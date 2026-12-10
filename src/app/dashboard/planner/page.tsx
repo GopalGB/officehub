@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
 import { projectAccessWhere } from "@/lib/rbac";
@@ -76,16 +77,11 @@ export default async function PlannerPage({
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">
-            Personal planning / {fiscalLabel(start, configs)}
-          </p>
-          <h1 className="page-title">My week</h1>
-          <p className="page-subtitle">
-            Plan your project focus once. Adjust a single day whenever
-            priorities change.
-          </p>
+          <h1 className="page-title flex flex-wrap items-center gap-2">My week<HelpTip label="About this page">Plan your project focus once. Adjust a single day whenever
+            priorities change.</HelpTip></h1>
         </div>
         <div className="flex items-center gap-3 text-sm">
+          <span className="text-xs text-slate-500">{fiscalLabel(start, configs)}</span>
           <Link
             className="text-link"
             href={`?week=${dateKey(addDays(start, -7))}`}
@@ -135,14 +131,8 @@ export default async function PlannerPage({
       <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
         <section className="surface space-y-5">
           <div>
-            <p className="eyebrow">Daily timeline</p>
-            <h2 className="section-title">
-              {weekdays[selected.getUTCDay()]} · {formatDate(selected)}
-            </h2>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Daily changes apply only to this date. The rest of the week stays
-              as planned.
-            </p>
+            <h2 className="section-title flex items-center gap-2">{weekdays[selected.getUTCDay()]} · {formatDate(selected)}<HelpTip>Daily changes apply only to this date. The rest of the week stays
+              as planned.</HelpTip></h2>
           </div>
           {plans.map((plan) => {
             const entry = plannedDay(plan, selected);

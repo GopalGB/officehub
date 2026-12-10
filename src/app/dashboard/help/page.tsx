@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
 import { isManagerOrAbove, projectAccessWhere } from "@/lib/rbac";
@@ -42,18 +43,14 @@ export default async function HelpPoolPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="eyebrow">Work / Help pool</p>
-        <h1 className="page-title">Help pool</h1>
-        <p className="page-subtitle">
-          Need another BI teammate on an ongoing project? Ask here. Anyone free can pick it up, or a manager
-          can assign someone. The helper joins the project as a collaborator.
-        </p>
+        <h1 className="page-title flex flex-wrap items-center gap-2">Help pool<HelpTip label="About this page">Need another BI teammate on an ongoing project? Ask here. Anyone free can pick it up, or a manager
+          can assign someone. The helper joins the project as a collaborator.</HelpTip></h1>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <section className="space-y-3">
-            <h2 className="section-title">Open requests · {open.length}</h2>
+            <h2 className="section-title flex items-center gap-2">Open requests · {open.length}</h2>
             {open.map((r) => {
               const team = [r.project.ownerId, r.project.coOwnerId, ...r.project.members.map((m) => m.id)];
               const suggestion = pickFree(people, team.filter((v): v is string => !!v));
@@ -133,10 +130,7 @@ export default async function HelpPoolPage() {
         </div>
 
         <aside className="surface">
-          <h2 className="section-title">Who is free</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Lowest workload first: open reports plus active projects (counted double). People on leave are last.
-          </p>
+          <h2 className="section-title">Who is free<HelpTip>Lowest workload first: open reports plus active projects (counted double). People on leave are last.</HelpTip></h2>
           <ol className="mt-3 space-y-2 text-sm">
             {people.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2">

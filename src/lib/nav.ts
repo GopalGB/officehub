@@ -1,7 +1,6 @@
 import type { Role } from "@prisma/client";
 import {
   BarChart3,
-  Bell,
   BookOpen,
   Calendar,
   CalendarDays,
@@ -13,7 +12,6 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
-  MessageSquareHeart,
   Plane,
   Settings,
   Users2,
@@ -36,7 +34,6 @@ export function navSections(role: Role): { heading: string; items: NavItem[] }[]
       heading: "Home",
       items: [
         { href: "/dashboard", label: "My workspace", icon: LayoutDashboard, exact: true },
-        { href: "/dashboard/reminders", label: "Reminders", icon: Bell },
       ],
     },
     {
@@ -65,7 +62,6 @@ export function navSections(role: Role): { heading: string; items: NavItem[] }[]
         { href: "/dashboard/training", label: "Training", icon: GraduationCap },
         { href: "/dashboard/vault", label: "Servers & passwords", icon: KeyRound },
         { href: "/dashboard/excel", label: "Linked Excel", icon: FileSpreadsheet },
-        { href: "/dashboard/feedback", label: "Feedback", icon: MessageSquareHeart },
       ],
     },
     {

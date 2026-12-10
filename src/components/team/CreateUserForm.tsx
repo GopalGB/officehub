@@ -1,4 +1,5 @@
 "use client";
+import { HelpTip } from "@/components/ui/help-tip";
 import { settle } from "@/lib/action-result";
 
 import { formText } from "@/lib/utils";
@@ -103,9 +104,9 @@ export function CreateUserForm() {
           </Button>
         </div>
       </form>
-      <p className="text-xs text-slate-500">
-        Password is hashed (bcrypt cost 12) and stored locally in this server&apos;s Postgres —
-        nothing leaves the box. Share the password with the user; they can change it from Settings.
+      <p className="flex items-center gap-1.5 text-xs text-slate-500">
+        Share the password with them; they can change it in Settings.
+        <HelpTip>Passwords are stored only as secure hashes in this server&apos;s database.</HelpTip>
       </p>
       {error && (
         <p className="rounded border-2 border-black bg-white px-3 py-2 text-sm font-medium text-black dark:border-white dark:bg-black dark:text-white">

@@ -1,3 +1,4 @@
+import { HelpTip } from "@/components/ui/help-tip";
 import { assignablePeopleWhere } from "@/lib/project-people";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -125,10 +126,7 @@ export default async function ReportPage({
 
       <section className="surface space-y-4">
         <div>
-          <h2 className="section-title">Remind me</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Reminders appear on your workspace and in Reminders. Use a repeat for weekly or monthly reports.
-          </p>
+          <h2 className="section-title flex items-center gap-2">Remind me<HelpTip>Reminders appear on your workspace and in Reminders. Use a repeat for weekly or monthly reports.</HelpTip></h2>
         </div>
         {reminders.map((r) => (
           <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">

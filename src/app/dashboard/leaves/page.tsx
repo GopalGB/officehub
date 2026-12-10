@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
 import { isManagerOrAbove } from "@/lib/rbac";
@@ -43,13 +44,9 @@ export default async function LeavesPage({
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Team / Leaves</p>
-          <h1 className="page-title">Team leaves</h1>
-          <p className="page-subtitle">
-            Leaves from the linked Excel tracker
+          <h1 className="page-title flex flex-wrap items-center gap-2">Team leaves<HelpTip label="About this page">Leaves from the linked Excel tracker
             {linked ? "" : " (link one under Linked Excel)"} plus leave added here. People on leave are skipped
-            by “whoever is free”.
-          </p>
+            by “whoever is free”.</HelpTip></h1>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <Link className="text-link" href={`?week=${dateKey(addDays(start, -7))}`}>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { localToday } from "@/lib/fiscal";
 
 /** Why a delivery date moved. Kept short so managers can compare across projects. */
 export const SCHEDULE_REASONS = [
@@ -59,7 +60,9 @@ export type ScheduleSummary = {
   lateVsTarget: number | null;
   deliveryWithEnhancements: Date | null;
   enhancementExtensionDays: number;
-  state: "UNSCHEDULED" | "ON_PLAN" | "SLIPPED" | "PULLED_IN" | "DONE_ON_TIME" | "DONE_LATE";
+  /** Days past the current target while not delivered (0 when not overdue). */
+  overdueDays: number;
+  state: "UNSCHEDULED" | "ON_PLAN" | "SLIPPED" | "PULLED_IN" | "OVERDUE" | "DONE_ON_TIME" | "DONE_LATE";
 };
 
 /**
@@ -73,7 +76,9 @@ export function scheduleSummary(input: {
   status: string;
   changes: ChangeRow[];
   enhancements: { targetDate: Date | null; completedAt: Date | null; status: string }[];
+  today?: Date;
 }): ScheduleSummary {
+  const today = input.today ?? localToday();
   const projectTargetChanges = input.changes
     .filter((c) => c.field === "TARGET" && !c.enhancementId)
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -97,17 +102,23 @@ export function scheduleSummary(input: {
     .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
   const enhancementExtensionDays = latest && projectEnd ? Math.max(0, daysBetween(projectEnd, latest)) : 0;
 
+  // A passed target that is not delivered is the most urgent state, whether or
+  // not the date was ever moved; archived work is closed, not overdue.
+  const open = !done && input.status !== "ARCHIVED";
+  const overdueDays = open && currentTarget ? Math.max(0, daysBetween(currentTarget, today)) : 0;
   const state: ScheduleSummary["state"] = !currentTarget && !completedAt
     ? "UNSCHEDULED"
     : done
       ? lateVsTarget !== null && lateVsTarget > 0
         ? "DONE_LATE"
         : "DONE_ON_TIME"
-      : slipDays > 0
-        ? "SLIPPED"
-        : slipDays < 0
-          ? "PULLED_IN"
-          : "ON_PLAN";
+      : overdueDays > 0
+        ? "OVERDUE"
+        : slipDays > 0
+          ? "SLIPPED"
+          : slipDays < 0
+            ? "PULLED_IN"
+            : "ON_PLAN";
 
   return {
     baselineTarget,
@@ -119,6 +130,7 @@ export function scheduleSummary(input: {
     lateVsTarget,
     deliveryWithEnhancements: latest,
     enhancementExtensionDays,
+    overdueDays,
     state,
   };
 }
@@ -128,6 +140,34 @@ export const STATE_LABEL: Record<ScheduleSummary["state"], string> = {
   ON_PLAN: "On original plan",
   SLIPPED: "Delayed",
   PULLED_IN: "Ahead of original plan",
+  OVERDUE: "Overdue",
   DONE_ON_TIME: "Delivered on time",
   DONE_LATE: "Delivered late",
 };
+
+export type HealthTone = "critical" | "serious" | "warning" | "good" | "info" | "neutral";
+export type Health = { key: string; label: string; tone: HealthTone; rank: number };
+
+/**
+ * One answer to "how is this project doing?" for every screen.
+ * Order of precedence: Blocked, Overdue, Delayed, Due soon, On hold, On track.
+ * `rank` sorts the most urgent first.
+ */
+export function projectHealth(input: { status: string; summary: ScheduleSummary; today?: Date }): Health {
+  const s = input.summary;
+  const today = input.today ?? localToday();
+  if (input.status === "ARCHIVED") return { key: "ARCHIVED", label: "Archived", tone: "neutral", rank: 9 };
+  if (s.state === "DONE_LATE")
+    return { key: "DONE_LATE", label: `Delivered ${s.lateVsTarget}d late`, tone: "neutral", rank: 8 };
+  if (s.state === "DONE_ON_TIME") return { key: "DONE", label: "Delivered", tone: "good", rank: 8 };
+  if (input.status === "BLOCKED")
+    return { key: "BLOCKED", label: s.overdueDays > 0 ? `Blocked · overdue ${s.overdueDays}d` : "Blocked", tone: "critical", rank: 0 };
+  if (s.state === "OVERDUE") return { key: "OVERDUE", label: `Overdue ${s.overdueDays}d`, tone: "critical", rank: 1 };
+  if (s.state === "SLIPPED") return { key: "DELAYED", label: `Delayed +${s.slipDays}d`, tone: "serious", rank: 2 };
+  const dueIn = s.currentTarget ? daysBetween(today, s.currentTarget) : null;
+  if (input.status === "ON_HOLD") return { key: "ON_HOLD", label: "On hold", tone: "neutral", rank: 5 };
+  if (dueIn !== null && dueIn <= 7)
+    return { key: "DUE_SOON", label: dueIn === 0 ? "Due today" : `Due in ${dueIn}d`, tone: "warning", rank: 3 };
+  if (!s.currentTarget) return { key: "NO_DATE", label: "No target date", tone: "neutral", rank: 6 };
+  return { key: "ON_TRACK", label: "On track", tone: "good", rank: 4 };
+}

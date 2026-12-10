@@ -126,10 +126,6 @@ export function EnhancementList({
 }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Add improvements during or after delivery. Each keeps its own scope,
-        dates, release label, and change history.
-      </p>
       {canManage && (
         <details className="surface">
           <summary className="cursor-pointer text-sm font-semibold">

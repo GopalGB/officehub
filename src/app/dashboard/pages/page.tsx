@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { FileText, Search } from "lucide-react";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
@@ -65,8 +66,7 @@ export default async function PagesIndexPage({
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="page-title">Wiki</h1>
-          <p className="page-subtitle">Docs, runbooks, SOPs and who to ask about what.</p>
+          <h1 className="page-title flex flex-wrap items-center gap-2">Wiki<HelpTip label="About this page">Docs, runbooks, SOPs and who to ask about what.</HelpTip></h1>
         </div>
         <NewPagePicker />
       </header>
@@ -124,8 +124,7 @@ export default async function PagesIndexPage({
 
         <aside className="surface space-y-4" id="contacts">
           <div>
-            <h2 className="section-title">Whom to contact</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Who to ask for each system, report or process.</p>
+            <h2 className="section-title flex items-center gap-2">Whom to contact<HelpTip>Who to ask for each system, report or process.</HelpTip></h2>
           </div>
           <ul className="space-y-3">
             {shownContacts.map((c) => {

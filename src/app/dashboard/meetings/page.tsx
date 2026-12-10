@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/ui/help-tip";
 import { auth } from "../../../../auth";
 import { db } from "@/lib/db";
 import { isManagerOrAbove, projectAccessWhere } from "@/lib/rbac";
@@ -50,9 +51,7 @@ export default async function MeetingsPage({
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Team / Meetings</p>
-          <h1 className="page-title">Meetings</h1>
-          <p className="page-subtitle">Scheduled and ad-hoc meetings, linked to projects when relevant.</p>
+          <h1 className="page-title flex flex-wrap items-center gap-2">Meetings<HelpTip label="About this page">Scheduled and ad-hoc meetings, linked to projects when relevant.</HelpTip></h1>
         </div>
         <div className="view-switch">
           <Link href="?view=upcoming" aria-current={!past ? "page" : undefined}>
