@@ -56,7 +56,8 @@ BlockNote 0.56 · TailwindCSS · Docker Compose.
 ├── README.md                       # user-facing quickstart
 ├── prisma/
 │   ├── schema.prisma               # source of truth for the data model
-│   └── seed.ts                     # admin bootstrap + starter tags
+│   ├── seed.mjs                    # admin bootstrap + starter tags (plain JS, runs in Docker)
+│   └── seed.ts                     # wrapper for older notes
 ├── auth.ts, auth.config.ts         # Auth.js v5 — credentials provider, JWT
 ├── middleware.ts                   # route protection
 ├── docker-compose.yml              # Postgres + app

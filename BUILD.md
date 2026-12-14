@@ -53,8 +53,7 @@ npm install
 cp .env.example .env
 # Edit .env with your DATABASE_URL + AUTH_SECRET + SEED_ADMIN_*
 npx prisma generate
-npx prisma db push       # dev
-# OR for prod: npx prisma migrate deploy
+npx prisma db push       # creates or updates tables; refuses changes that would lose data
 npm run db:seed
 npm run dev              # dev mode (HMR)
 # OR for prod:
@@ -195,10 +194,8 @@ The app uses long-lived server actions + a persistent Postgres connection pool. 
 cd /opt/officehub
 git pull
 docker compose up -d --build
-# Prisma migrations apply automatically at container start (Dockerfile entrypoint)
-
-# If you swap to manual migrations:
-docker compose exec app npx prisma migrate deploy
+# The container runs `prisma db push` before starting. It refuses changes that
+# would lose data, so existing rows stay as they are.
 ```
 
 ---

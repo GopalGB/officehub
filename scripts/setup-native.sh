@@ -166,7 +166,12 @@ say "Generating Prisma client"
 npx prisma generate >/dev/null
 
 say "Pushing schema"
-npx prisma db push --accept-data-loss >/dev/null 2>&1
+# Re-runs pull new code into an existing install. Without a data-loss flag
+# Prisma refuses changes that would drop columns or rows, so stop and show why.
+if ! npx prisma db push --skip-generate; then
+  err "Schema update stopped. Existing data was not changed. Back up the database and review the message above."
+  exit 1
+fi
 
 say "Seeding admin + starter tags"
 npm run db:seed 2>&1 | tail -3

@@ -11,7 +11,7 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "node prisma/seed.mjs",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "test": "tsx --test tests/*.test.ts",
@@ -36,7 +36,7 @@
     "clsx": "2.1.1",
     "date-fns": "4.1.0",
     "lucide-react": "0.460.0",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "next-auth": "5.0.0-beta.32",
     "react": "19.2.7",
     "react-dom": "19.2.7",
@@ -62,11 +62,14 @@
     "eslint": "^9.39.0",
     "@eslint/js": "^9.39.0",
     "typescript-eslint": "^8.60.0",
-    "@next/eslint-plugin-next": "15.5.28",
+    "@next/eslint-plugin-next": "15.5.29",
     "eslint-plugin-security": "^3.0.1"
   },
   "engines": {
     "node": ">=20.19.0"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.mjs"
   },
   "overrides": {
     "postcss": "$postcss"

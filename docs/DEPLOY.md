@@ -138,9 +138,9 @@ Postgres is the default. If you want zero infra dependencies:
 
 3. Remove the `db` service from `docker-compose.yml` and mount `prisma/` as a volume on the `app` service so the SQLite file persists across redeploys.
 
-4. Re-migrate:
+4. Create the tables in the new SQLite file:
    ```bash
-   npx prisma migrate reset
+   npx prisma db push
    ```
 
 ## Reset everything (dangerous)

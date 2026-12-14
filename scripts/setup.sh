@@ -115,6 +115,16 @@ for i in {1..30}; do
   sleep 2
 done
 
+# ───── wait for app ─────
+# The app container pushes the schema before it serves requests, so a
+# healthy app means the tables exist and seeding is safe.
+say "Waiting for the app to apply the schema and start"
+for i in {1..60}; do
+  if $COMPOSE exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; then ok "app healthy"; break; fi
+  if [[ $i -eq 60 ]]; then err "app never became healthy after 120s — check '$COMPOSE logs app'"; exit 1; fi
+  sleep 2
+done
+
 # ───── seed admin ─────
 say "Seeding admin account"
 $COMPOSE exec -T app npx prisma db seed

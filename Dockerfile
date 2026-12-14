@@ -38,6 +38,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
+# The app bundles bcryptjs; the seed script needs it as a real module.
+COPY --from=builder /app/node_modules/bcryptjs ./node_modules/bcryptjs
+# The standalone output has no node_modules/.bin, so `npx prisma` would not
+# resolve and the start command below would exit before the app starts.
+RUN mkdir -p node_modules/.bin && ln -s ../prisma/build/index.js node_modules/.bin/prisma
 
 RUN mkdir -p /app/uploads && chown -R nextjs:nodejs /app/uploads
 
