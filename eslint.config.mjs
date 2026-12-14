@@ -71,7 +71,7 @@ export default tseslint.config(
   },
   {
     // Scripts can use console + non-literal paths
-    files: ["scripts/**", "prisma/seed.ts"],
+    files: ["scripts/**", "prisma/seed.ts", "prisma/seed.mjs"],
     rules: {
       "no-console": "off",
       "security/detect-non-literal-fs-filename": "off",
